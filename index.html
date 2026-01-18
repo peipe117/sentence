@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>學華語向前走第二冊 句型練習</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 SortableJS 用於拖曳功能 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #ecfdf5;
+            background-image: radial-gradient(#d1fae5 2px, transparent 2px);
+            background-size: 32px 32px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #374151;
+            margin: 0;
+            padding: 1rem;
+        }
+        .main-container {
+            width: 100%;
+            max-width: 1024px;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 2.5rem;
+            box-shadow: 0 20px 50px -12px rgba(0,0,0,0.15);
+            border: 6px solid #fff;
+            position: relative;
+            overflow: hidden;
+        }
+        .header-deco {
+            height: 16px;
+            background: linear-gradient(90deg, #f472b6, #a78bfa, #38bdf8, #4ade80, #facc15, #f472b6);
+            width: 100%;
+        }
+        .word-card { 
+            cursor: grab;
+            touch-action: none; 
+            user-select: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            padding: 0.6rem 1.2rem;
+            background: linear-gradient(to bottom, #ffffff, #f9fafb);
+            border: 2px solid #e5e7eb;
+            border-bottom-width: 5px; 
+            border-radius: 1.25rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            transition: transform 0.1s, border-bottom-width 0.1s, background-color 0.2s;
+            font-size: 1.6rem;
+            color: #4b5563;
+            min-width: 3rem;
+        }
+        .word-card:active { 
+            cursor: grabbing; 
+            transform: translateY(3px); 
+            border-bottom-width: 2px;
+        }
+        .word-card:hover {
+            border-color: #bfdbfe;
+            color: #2563eb;
+        }
+        /* 拖曳時的樣式 */
+        .sortable-ghost {
+            opacity: 0.3;
+            background-color: #bfdbfe;
+            border: 2px dashed #3b82f6;
+        }
+        .drop-zone { 
+            min-height: 160px; 
+            border: 4px dashed #cbd5e1; 
+            border-radius: 1.75rem;
+            background-color: #f8fafc;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 0.85rem;
+            padding: 2rem;
+            position: relative;
+            transition: background-color 0.3s;
+        }
+        .drop-zone:hover {
+            background-color: #f1f5f9;
+            border-color: #94a3b8;
+        }
+        .word-bank-area {
+            background-color: #eff6ff;
+            border-top: 2px solid #dbeafe;
+            padding: 2rem;
+            border-radius: 0 0 2rem 2rem;
+        }
+        .btn-3d {
+            transition: all 0.1s;
+            border-bottom-width: 5px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.15);
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            border-bottom-width: 2px;
+            margin-top: 3px;
+        }
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        
+        #placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 0;
+            color: #94a3b8;
+        }
+        .word-card { z-index: 10; }
+
+        select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+            padding-right: 2.5rem;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        /* 氣球特效容器 */
+        #balloon-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+            overflow: hidden;
+            display: none;
+        }
+        .balloon {
+            position: absolute;
+            bottom: -100px;
+            animation: floatUp 4s ease-in forwards;
+            opacity: 0.9;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-120vh) rotate(20deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 氣球特效層 -->
+    <div id="balloon-container"></div>
+
+    <div class="main-container fade-in">
+        <div class="header-deco"></div>
+        <div class="p-6 md:p-10">
+            <header class="text-center mb-8">
+                <h1 class="flex flex-col items-center justify-center gap-2">
+                    <span class="text-4xl md:text-6xl font-black text-blue-600 flex items-center gap-3 tracking-wider drop-shadow-sm">
+                        <span class="text-4xl">📝</span> 句型練習 <span class="text-4xl">📝</span>
+                    </span>
+                    <span class="text-lg md:text-xl font-bold text-blue-500 bg-blue-50 px-6 py-2 rounded-full border border-blue-100 shadow-sm mt-2">學華語向前走第二冊</span>
+                </h1>
+                <div class="mt-6 flex flex-wrap justify-center gap-4 text-sm text-gray-600 bg-gray-50 px-4 py-3 rounded-2xl border border-gray-200 inline-flex shadow-sm">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold">🗣️ 語速</span>
+                        <input type="range" id="rate" min="0.5" max="2" value="1" step="0.1" class="w-24 h-2 bg-gray-300 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                        <span id="rate-value" class="font-mono w-8 font-bold text-blue-600">1.0</span>
+                    </div>
+                    <div class="w-px h-5 bg-gray-300 mx-2 hidden md:block"></div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold">🎙️ 語音</span>
+                        <select id="voice" class="bg-transparent font-bold text-gray-700 outline-none w-32 md:w-auto truncate border-none cursor-pointer hover:text-blue-600"></select>
+                    </div>
+                </div>
+            </header>
+
+            <!-- 設定區域 -->
+            <div id="setup-container" class="max-w-3xl mx-auto space-y-8">
+                <div class="bg-white p-8 rounded-3xl border-2 border-indigo-50 shadow-lg">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-2">
+                            <label class="text-sm font-bold text-gray-500 ml-1 uppercase tracking-wide">選擇課程 (Select Lesson)</label>
+                            <select id="grade" class="w-full p-4 bg-indigo-50 border-2 border-indigo-100 rounded-2xl text-indigo-900 font-bold outline-none hover:border-indigo-300 transition-colors focus:ring-4 focus:ring-indigo-100 cursor-pointer text-lg"></select>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-sm font-bold text-gray-500 ml-1 uppercase tracking-wide">選擇句型 (Select Grammar)</label>
+                            <select id="lesson" class="w-full p-4 bg-indigo-50 border-2 border-indigo-100 rounded-2xl text-indigo-900 font-bold outline-none hover:border-indigo-300 transition-colors focus:ring-4 focus:ring-indigo-100 cursor-pointer text-lg"></select>
+                        </div>
+                        <div class="space-y-2 md:col-span-2">
+                            <label class="text-sm font-bold text-gray-500 ml-1 uppercase tracking-wide">練習題數 (Number of Questions)</label>
+                            <div class="relative">
+                                <select id="num-questions" class="w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-2xl text-gray-700 font-bold outline-none hover:border-gray-300 transition-colors focus:ring-4 focus:ring-gray-100 cursor-pointer text-lg">
+                                    <option value="3">3 題 (Quick)</option>
+                                    <option value="5" selected>5 題 (Standard)</option>
+                                    <option value="10">10 題 (Intense)</option>
+                                    <option value="20">20 題 (Challenge)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex bg-gray-100 p-2 rounded-2xl shadow-inner gap-2">
+                    <button id="practice-mode-btn" class="flex-1 py-4 rounded-xl font-bold transition-all bg-white text-blue-600 shadow-md transform hover:-translate-y-0.5 text-lg">📖 練習模式<br><span class="text-xs font-normal text-gray-400">無時間壓力</span></button>
+                    <button id="challenge-mode-btn" class="flex-1 py-4 rounded-xl font-bold text-gray-500 transition-all hover:bg-gray-200 text-lg">🏆 挑戰模式<br><span class="text-xs font-normal text-gray-400">計時積分賽</span></button>
+                </div>
+                
+                <button id="start-session-btn" class="btn-3d w-full bg-gradient-to-r from-green-400 to-green-500 hover:from-green-500 hover:to-green-600 border-green-600 text-white text-2xl font-black py-5 rounded-2xl shadow-xl flex items-center justify-center gap-3">
+                    <span>開始練習</span> <span>🚀</span>
+                </button>
+            </div>
+
+            <!-- 遊戲區域 -->
+            <div id="main-game-container" class="hidden fade-in">
+                <div class="flex items-center justify-between mb-6">
+                    <button id="home-btn-nav" class="btn-3d px-5 py-2.5 bg-gray-400 border-gray-600 text-white font-bold rounded-xl shadow hover:bg-gray-500 text-sm flex items-center gap-2">
+                        <span>🏠</span> 回首頁
+                    </button>
+                    <div id="challenge-header" class="hidden flex gap-3 text-base font-bold text-gray-600 bg-white px-4 py-2 rounded-xl border border-gray-200 shadow-sm">
+                        <span class="flex items-center gap-1"><span class="text-blue-500">📊</span> <span id="challenge-progress">0/0</span></span>
+                        <span class="w-px h-5 bg-gray-200"></span>
+                        <span class="flex items-center gap-1"><span class="text-green-500">⏱️</span> <span id="timer" class="font-mono">00:00</span></span>
+                        <span class="w-px h-5 bg-gray-200"></span>
+                        <span class="flex items-center gap-1"><span class="text-yellow-500">⭐</span> <span id="score">0</span></span>
+                    </div>
+                    <button id="hint-btn" class="px-4 py-2 bg-orange-100 text-orange-600 rounded-xl text-sm font-bold border-2 border-orange-200 hover:bg-orange-200 transition-colors flex items-center gap-1">
+                        <span>💡</span> 提示
+                    </button>
+                </div>
+                
+                <div id="sentence-structure-display" class="mb-6 p-6 bg-white border-2 border-dashed border-blue-200 rounded-3xl flex flex-col items-center justify-center gap-3 min-h-[100px] text-slate-400 font-bold shadow-sm">
+                    <!-- Structure will be injected here -->
+                </div>
+                
+                <div id="sentence-area" class="drop-zone mb-8">
+                    <span id="placeholder" class="text-xl md:text-2xl font-bold pointer-events-none select-none animate-pulse">👇 請拖曳或點擊下方語詞來造句</span>
+                    <!-- Cards will be injected here -->
+                </div>
+
+                <div class="word-bank-area shadow-inner">
+                    <div id="word-bank" class="flex flex-wrap justify-center gap-4 min-h-[80px]"></div>
+                </div>
+
+                <div id="controls-container" class="mt-8 flex flex-col sm:flex-row justify-center gap-4">
+                    <button id="reset-btn" class="btn-3d flex-1 bg-gray-500 border-gray-700 hover:bg-gray-600 text-white font-bold py-4 rounded-2xl text-lg shadow-lg">全部重設 (Reset)</button>
+                    <button id="check-btn" class="btn-3d flex-[2] bg-blue-500 border-blue-700 hover:bg-blue-600 text-white font-bold py-4 rounded-2xl text-xl shadow-lg flex items-center justify-center gap-2">
+                        <span>檢查答案</span> <span>✅</span>
+                    </button>
+                    <button id="next-btn" class="btn-3d flex-[2] bg-green-500 border-green-700 hover:bg-green-600 text-white font-bold py-4 rounded-2xl text-xl shadow-lg hidden flex items-center justify-center gap-2">
+                        <span>下一題</span> <span>➡</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="text-center text-gray-400 text-sm mt-12 pb-4 font-bold opacity-60 hover:opacity-100 transition-opacity">
+                Design by Sophia Wong
+            </div>
+        </div>
+
+        <div id="message-modal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden backdrop-blur-sm transition-opacity">
+            <div class="bg-white p-10 rounded-[2rem] shadow-2xl max-w-sm w-full mx-4 text-center transform transition-transform scale-100">
+                <p id="message-text" class="text-7xl mb-6 animate-bounce">🎉</p>
+                <div id="encouragement-text" class="text-xl font-bold text-orange-500 mb-2"></div>
+                <p id="message-feedback" class="text-2xl font-black text-gray-800 mb-8 leading-tight"></p>
+                <button id="modal-close-btn" class="w-full py-4 bg-blue-500 hover:bg-blue-600 text-white rounded-2xl font-bold text-xl shadow-lg transition-colors">確定 (OK)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- 完整課程資料 (L1 - L12) ---
+        const fullData = {
+            "L1": {
+                "title": "第一課：新同學",
+                "content": {
+                    "最": {
+                        "english": "most, the most",
+                        "structure": ["名詞", "最", "形容詞/動詞"],
+                        "sentences": [
+                            { "s": "大文最想騎自行車去學校。", "w": ["大文", "最", "想", "騎", "自行車", "去", "學校", "。"] },
+                            { "s": "心美最喜歡看電視和聽音樂。", "w": ["心美", "最", "喜歡", "看", "電視", "和", "聽", "音樂", "。"] },
+                            { "s": "我最不喜歡冬天，冬天太冷了。", "w": ["我", "最", "不", "喜歡", "冬天", "，", "冬天", "太", "冷", "了", "。"] },
+                            { "s": "我最喜歡打球。", "w": ["我", "最", "喜歡", "打球", "。"] },
+                            { "s": "文文下課以後最喜歡看電視。", "w": ["文文", "下課", "以後", "最", "喜歡", "看", "電視", "。"] },
+                            { "s": "爸爸最喜歡喝咖啡。", "w": ["爸爸", "最", "喜歡", "喝", "咖啡", "。"] },
+                            { "s": "弟弟最想吃冰淇淋。", "w": ["弟弟", "最", "想", "吃", "冰淇淋", "。"] },
+                            { "s": "我最愛我的家人。", "w": ["我", "最", "愛", "我", "的", "家人", "。"] },
+                            { "s": "這是我最喜歡的書。", "w": ["這", "是", "我", "最", "喜歡", "的", "書", "。"] },
+                            { "s": "媽媽最想去法國旅行。", "w": ["媽媽", "最", "想", "去", "法國", "旅行", "。"] }
+                        ]
+                    },
+                    "跟…一起": {
+                        "english": "A and B V together; A V with B",
+                        "structure": ["A", "跟", "B", "一起", "V"],
+                        "sentences": [
+                            { "s": "大文跟心美一起畫雪人。", "w": ["大文", "跟", "心美", "一起", "畫", "雪人", "。"] },
+                            { "s": "媽媽跟大文一起吃早飯。", "w": ["媽媽", "跟", "大文", "一起", "吃", "早飯", "。"] },
+                            { "s": "我常常跟媽媽一起跑步。", "w": ["我", "常常", "跟", "媽媽", "一起", "跑步", "。"] },
+                            { "s": "我喜歡跟爸爸一起游泳。", "w": ["我", "喜歡", "跟", "爸爸", "一起", "游泳", "。"] },
+                            { "s": "姊姊跟爸爸一起看書。", "w": ["姊姊", "跟", "爸爸", "一起", "看書", "。"] },
+                            { "s": "我們跟老師一起唱歌。", "w": ["我們", "跟", "老師", "一起", "唱歌", "。"] },
+                            { "s": "你想跟我一起去嗎？", "w": ["你", "想", "跟", "我", "一起", "去", "嗎", "？"] },
+                            { "s": "哥哥跟朋友一起打球。", "w": ["哥哥", "跟", "朋友", "一起", "打球", "。"] },
+                            { "s": "大家跟新同學一起玩遊戲。", "w": ["大家", "跟", "新", "同學", "一起", "玩", "遊戲", "。"] },
+                            { "s": "小狗跟小貓一起睡覺。", "w": ["小狗", "跟", "小貓", "一起", "睡覺", "。"] }
+                        ]
+                    },
+                    "比／比較": {
+                        "english": "relatively, comparatively",
+                        "structure": ["比 / 比較", "形容詞 / 動詞"],
+                        "sentences": [
+                            { "s": "東明比較喜歡夏天，文文比較喜歡冬天。", "w": ["東明", "比較", "喜歡", "夏天", "，", "文文", "比較", "喜歡", "冬天", "。"] },
+                            { "s": "弟弟比較喜歡喝牛奶，妹妹比較喜歡喝果汁。", "w": ["弟弟", "比較", "喜歡", "喝", "牛奶", "，", "妹妹", "比較", "喜歡", "喝", "果汁", "。"] },
+                            { "s": "我比較喜歡看書。", "w": ["我", "比較", "喜歡", "看書", "。"] },
+                            { "s": "哥哥比較想吃蛋糕。", "w": ["哥哥", "比較", "想", "吃", "蛋糕", "。"] },
+                            { "s": "下課以後我比較喜歡畫畫。", "w": ["下課", "以後", "我", "比較", "喜歡", "畫畫", "。"] },
+                            { "s": "這件衣服比較貴。", "w": ["這", "件", "衣服", "比較", "貴", "。"] },
+                            { "s": "飛機比較快。", "w": ["飛機", "比較", "快", "。"] },
+                            { "s": "今天天氣比較熱。", "w": ["今天", "天氣", "比較", "熱", "。"] },
+                            { "s": "這本書比較好看。", "w": ["這", "本", "書", "比較", "好看", "。"] },
+                            { "s": "數學比較難。", "w": ["數學", "比較", "難", "。"] }
+                        ]
+                    }
+                }
+            },
+            "L2": {
+                "title": "第二課：我爸爸做生意",
+                "content": {
+                    "的…是": {
+                        "english": "(possessive) mine / his / hers + is",
+                        "structure": ["A的B", "是", "C"],
+                        "sentences": [
+                            { "s": "我最好的朋友是東明。", "w": ["我", "最好", "的", "朋友", "是", "東明", "。"] },
+                            { "s": "大文最喜歡的禮物是玩具和漫畫書。", "w": ["大文", "最", "喜歡", "的", "禮物", "是", "玩具", "和", "漫畫書", "。"] },
+                            { "s": "心美最想吃的早飯是麵包。", "w": ["心美", "最", "想", "吃", "的", "早飯", "是", "麵包", "。"] },
+                            { "s": "照片裡面的人是我的外公和外婆。", "w": ["照片", "裡面", "的", "人", "是", "我", "的", "外公", "和", "外婆", "。"] },
+                            { "s": "我最喜歡的運動是游泳。", "w": ["我", "最", "喜歡", "的", "運動", "是", "游泳", "。"] },
+                            { "s": "穿紅衣服的是我妹妹。", "w": ["穿", "紅", "衣服", "的", "是", "我", "妹妹", "。"] },
+                            { "s": "那個戴眼鏡的是老師。", "w": ["那個", "戴", "眼鏡", "的", "是", "老師", "。"] },
+                            { "s": "最好吃的是牛肉麵。", "w": ["最", "好吃", "的", "是", "牛肉麵", "。"] },
+                            { "s": "桌上的是我的筆。", "w": ["桌上", "的", "是", "我", "的", "筆", "。"] },
+                            { "s": "說話的是校長。", "w": ["說話", "的", "是", "校長", "。"] }
+                        ]
+                    },
+                    "以前／以後": {
+                        "english": "before, previously / after, in the future",
+                        "structure": ["以前/以後", "動作"],
+                        "sentences": [
+                            { "s": "他的爸爸以前在銀行工作。", "w": ["他", "的", "爸爸", "以前", "在", "銀行", "工作", "。"] },
+                            { "s": "張莉以後想在電腦公司上班。", "w": ["張莉", "以後", "想", "在", "電腦", "公司", "上班", "。"] },
+                            { "s": "她是我奶奶，她以前是老師。", "w": ["她", "是", "我", "奶奶", "，", "她", "以前", "是", "老師", "。"] },
+                            { "s": "我爺爺以前是醫生。", "w": ["我", "爺爺", "以前", "是", "醫生", "。"] },
+                            { "s": "我以後想在銀行工作。", "w": ["我", "以後", "想", "在", "銀行", "工作", "。"] },
+                            { "s": "吃飯以前要洗手。", "w": ["吃飯", "以前", "要", "洗手", "。"] },
+                            { "s": "放學以後要去補習。", "w": ["放學", "以後", "要", "去", "補習", "。"] },
+                            { "s": "睡覺以前要刷牙。", "w": ["睡覺", "以前", "要", "刷牙", "。"] },
+                            { "s": "回家以後先寫功課。", "w": ["回家", "以後", "先", "寫", "功課", "。"] },
+                            { "s": "長大以後我想當畫家。", "w": ["長大", "以後", "我", "想", "當", "畫家", "。"] }
+                        ]
+                    },
+                    "幫": {
+                        "english": "to help",
+                        "structure": ["幫", "人", "動作"],
+                        "sentences": [
+                            { "s": "我幫大文和心美畫雪人。", "w": ["我", "幫", "大文", "和", "心美", "畫", "雪人", "。"] },
+                            { "s": "爸爸幫我們做早飯。", "w": ["爸爸", "幫", "我們", "做", "早飯", "。"] },
+                            { "s": "我媽媽幫爸爸做生意。", "w": ["我", "媽媽", "幫", "爸爸", "做", "生意", "。"] },
+                            { "s": "我幫媽媽做早飯。", "w": ["我", "幫", "媽媽", "做", "早飯", "。"] },
+                            { "s": "我常常幫爸爸洗車。", "w": ["我", "常常", "幫", "爸爸", "洗車", "。"] },
+                            { "s": "請幫我拿那本書。", "w": ["請", "幫", "我", "拿", "那", "本", "書", "。"] },
+                            { "s": "哥哥幫弟弟穿衣服。", "w": ["哥哥", "幫", "弟弟", "穿", "衣服", "。"] },
+                            { "s": "老師幫同學找東西。", "w": ["老師", "幫", "同學", "找", "東西", "。"] },
+                            { "s": "我幫奶奶開門。", "w": ["我", "幫", "奶奶", "開門", "。"] },
+                            { "s": "我們會幫新同學。", "w": ["我們", "會", "幫", "新", "同學", "。"] }
+                        ]
+                    },
+                    "跟……一樣": {
+                        "english": "be like..., the same as, just like",
+                        "structure": ["跟……一樣"],
+                        "sentences": [
+                            { "s": "她想跟媽媽一樣，在銀行工作。", "w": ["她", "想", "跟", "媽媽", "一樣", "，", "在", "銀行", "工作", "。"] },
+                            { "s": "大文跟東明一樣，喜歡運動。", "w": ["大文", "跟", "東明", "一樣", "，", "喜歡", "運動", "。"] },
+                            { "s": "我想跟爸爸一樣，在電腦公司上班。", "w": ["我", "想", "跟", "爸爸", "一樣", "，", "在", "電腦", "公司", "上班", "。"] },
+                            { "s": "我跟你一樣，喜歡看電視。", "w": ["我", "跟", "你", "一樣", "，", "喜歡", "看", "電視", "。"] },
+                            { "s": "我跟你一樣，喜歡聽音樂。", "w": ["我", "跟", "你", "一樣", "，", "喜歡", "聽", "音樂", "。"] },
+                            { "s": "這件衣服跟那件一樣貴。", "w": ["這", "件", "衣服", "跟", "那", "件", "一樣", "貴", "。"] },
+                            { "s": "他的頭髮跟爸爸一樣短。", "w": ["他", "的", "頭髮", "跟", "爸爸", "一樣", "短", "。"] },
+                            { "s": "今天天氣跟昨天一樣好。", "w": ["今天", "天氣", "跟", "昨天", "一樣", "好", "。"] },
+                            { "s": "你的書包跟我的一樣。", "w": ["你", "的", "書包", "跟", "我", "的", "一樣", "。"] },
+                            { "s": "妹妹的眼睛跟媽媽一樣大。", "w": ["妹妹", "的", "眼睛", "跟", "媽媽", "一樣", "大", "。"] }
+                        ]
+                    }
+                }
+            },
+            "L3": {
+                "title": "第三課：去超級市場",
+                "content": {
+                    "要": {
+                        "english": "to want",
+                        "structure": ["要", "做什麼 / 買什麼"],
+                        "sentences": [
+                            { "s": "哥哥要吃冰淇淋，弟弟要喝果汁。", "w": ["哥哥", "要", "吃", "冰淇淋", "，", "弟弟", "要", "喝", "果汁", "。"] },
+                            { "s": "大文要畫雪人的頭，心美要畫雪人的眼睛。", "w": ["大文", "要", "畫", "雪人", "的", "頭", "，", "心美", "要", "畫", "雪人", "的", "眼睛", "。"] },
+                            { "s": "我要去買魚和米。", "w": ["我", "要", "去", "買", "魚", "和", "米", "。"] },
+                            { "s": "姑姑今天要去超市買牛奶。", "w": ["姑姑", "今天", "要", "去", "超市", "買", "牛奶", "。"] },
+                            { "s": "我要買糖果。", "w": ["我", "要", "買", "糖果", "。"] },
+                            { "s": "爸爸要去上班了。", "w": ["爸爸", "要", "去", "上班", "了", "。"] },
+                            { "s": "我們要回家。", "w": ["我們", "要", "回家", "。"] },
+                            { "s": "你要喝水嗎？", "w": ["你", "要", "喝", "水", "嗎", "？"] },
+                            { "s": "媽媽要煮晚飯。", "w": ["媽媽", "要", "煮", "晚飯", "。"] },
+                            { "s": "弟弟要玩玩具。", "w": ["弟弟", "要", "玩", "玩具", "。"] }
+                        ]
+                    },
+                    "的": {
+                        "english": "of (used to form a nominal expression)",
+                        "structure": ["方位", "的", "名詞"],
+                        "sentences": [
+                            { "s": "房間的沙發後面有書。", "w": ["房間", "的", "沙發", "後面", "有", "書", "。"] },
+                            { "s": "桌子的上面、下面都沒有玩具。", "w": ["桌子", "的", "上面", "、", "下面", "都", "沒有", "玩具", "。"] },
+                            { "s": "我要去附近的超級市場。", "w": ["我", "要", "去", "附近", "的", "超級市場", "。"] },
+                            { "s": "爸爸常常去附近的超級市場買水果。", "w": ["爸爸", "常常", "去", "附近", "的", "超級市場", "買", "水果", "。"] },
+                            { "s": "書在桌子上面。", "w": ["書", "在", "桌子", "上面", "。"] },
+                            { "s": "學校的後面有公園。", "w": ["學校", "的", "後面", "有", "公園", "。"] },
+                            { "s": "椅子的下面有小貓。", "w": ["椅子", "的", "下面", "有", "小貓", "。"] },
+                            { "s": "房子的前面有大樹。", "w": ["房子", "的", "前面", "有", "大樹", "。"] },
+                            { "s": "書包的裡面有筆。", "w": ["書包", "的", "裡面", "有", "筆", "。"] },
+                            { "s": "我的左邊是弟弟。", "w": ["我", "的", "左邊", "是", "弟弟", "。"] }
+                        ]
+                    },
+                    "可以…嗎": {
+                        "english": "can... (yes-no question)?",
+                        "structure": ["可以", "做什麼", "嗎"],
+                        "sentences": [
+                            { "s": "大文可以買糖果嗎？", "w": ["大文", "可以", "買", "糖果", "嗎", "？"] },
+                            { "s": "我可以吃蛋糕和麵包嗎？", "w": ["我", "可以", "吃", "蛋糕", "和", "麵包", "嗎", "？"] },
+                            { "s": "我跟你一起畫圖，可以嗎？", "w": ["我", "跟", "你", "一起", "畫圖", "，", "可以", "嗎", "？"] },
+                            { "s": "老師，我可以吃飯嗎？", "w": ["老師", "，", "我", "可以", "吃飯", "嗎", "？"] },
+                            { "s": "媽媽，我可以買玩具嗎？", "w": ["媽媽", "，", "我", "可以", "買", "玩具", "嗎", "？"] },
+                            { "s": "可以借我這本書嗎？", "w": ["可以", "借", "我", "這", "本", "書", "嗎", "？"] },
+                            { "s": "我們可以去公園嗎？", "w": ["我們", "可以", "去", "公園", "嗎", "？"] },
+                            { "s": "我可以看電視嗎？", "w": ["我", "可以", "看", "電視", "嗎", "？"] },
+                            { "s": "我可以開冷氣嗎？", "w": ["我", "可以", "開", "冷氣", "嗎", "？"] },
+                            { "s": "請問可以幫我嗎？", "w": ["請問", "可以", "幫", "我", "嗎", "？"] }
+                        ]
+                    }
+                }
+            },
+            "L4": {
+                "title": "第四課：我想吃漢堡",
+                "content": {
+                    "出去": {
+                        "english": "to go out",
+                        "structure": ["出去", "做什麼"],
+                        "sentences": [
+                            { "s": "外公跟外婆一起出去吃晚餐。", "w": ["外公", "跟", "外婆", "一起", "出去", "吃", "晚餐", "。"] },
+                            { "s": "哥哥跟弟弟一起出去運動。", "w": ["哥哥", "跟", "弟弟", "一起", "出去", "運動", "。"] },
+                            { "s": "心美不想出去打球。", "w": ["心美", "不", "想", "出去", "打球", "。"] },
+                            { "s": "我想出去玩，你呢？", "w": ["我", "想", "出去", "玩", "，", "你", "呢", "？"] },
+                            { "s": "我想出去騎車。", "w": ["我", "想", "出去", "騎車", "。"] },
+                            { "s": "爸爸出去了。", "w": ["爸爸", "出去", "了", "。"] },
+                            { "s": "我們出去散步吧。", "w": ["我們", "出去", "散步", "吧", "。"] },
+                            { "s": "不要出去外面，很冷。", "w": ["不要", "出去", "外面", "，", "很", "冷", "。"] },
+                            { "s": "他們出去買東西。", "w": ["他們", "出去", "買", "東西", "。"] },
+                            { "s": "小狗跑出去了。", "w": ["小狗", "跑", "出去", "了", "。"] }
+                        ]
+                    },
+                    "V 了": {
+                        "english": "verb + (completed action marker)",
+                        "structure": ["V", "了", "（完成）"],
+                        "sentences": [
+                            { "s": "他畫了雪人的頭和鼻子。", "w": ["他", "畫", "了", "雪人", "的", "頭", "和", "鼻子", "。"] },
+                            { "s": "我喝了果汁，吃了麵包。", "w": ["我", "喝", "了", "果汁", "，", "吃", "了", "麵包", "。"] },
+                            { "s": "我買了牛奶和麵包。", "w": ["我", "買", "了", "牛奶", "和", "麵包", "。"] },
+                            { "s": "爺爺喝了果汁，也吃了飯。", "w": ["爺爺", "喝", "了", "果汁", "，", "也", "吃", "了", "飯", "。"] },
+                            { "s": "我吃了漢堡。", "w": ["我", "吃", "了", "漢堡", "。"] },
+                            { "s": "下雨了。", "w": ["下雨", "了", "。"] },
+                            { "s": "我寫完功課了。", "w": ["我", "寫", "完", "功課", "了", "。"] },
+                            { "s": "媽媽回來了。", "w": ["媽媽", "回來", "了", "。"] },
+                            { "s": "車子開走了。", "w": ["車子", "開", "走", "了", "。"] },
+                            { "s": "花開了。", "w": ["花", "開", "了", "。"] }
+                        ]
+                    },
+                    "先…… 再……": {
+                        "english": "first... then...",
+                        "structure": ["先", "動作1", "再", "動作2"],
+                        "sentences": [
+                            { "s": "大文跟心美先畫雪人的頭，再畫雪人的身體。", "w": ["大文", "跟", "心美", "先", "畫", "雪人", "的", "頭", "，", "再", "畫", "雪人", "的", "身體", "。"] },
+                            { "s": "張莉先聽音樂，再看電視。", "w": ["張莉", "先", "聽", "音樂", "，", "再", "看", "電視", "。"] },
+                            { "s": "我要先買牛肉、青菜，再買麵。", "w": ["我", "要", "先", "買", "牛肉", "、", "青菜", "，", "再", "買", "麵", "。"] },
+                            { "s": "我想先看書，再吃飯。", "w": ["我", "想", "先", "看書", "，", "再", "吃飯", "。"] },
+                            { "s": "我要先寫功課，再看電視。", "w": ["我", "要", "先", "寫", "功課", "，", "再", "看", "電視", "。"] },
+                            { "s": "吃飯前要先洗手。", "w": ["吃飯", "前", "要", "先", "洗手", "。"] },
+                            { "s": "先做完功課再玩。", "w": ["先", "做", "完", "功課", "再", "玩", "。"] },
+                            { "s": "我們先去圖書館再去公園。", "w": ["我們", "先", "去", "圖書館", "再", "去", "公園", "。"] },
+                            { "s": "先穿襪子再穿鞋。", "w": ["先", "穿", "襪子", "再", "穿", "鞋", "。"] },
+                            { "s": "要先買票再進去。", "w": ["要", "先", "買", "票", "再", "進去", "。"] }
+                        ]
+                    },
+                    "可（以）不可以": {
+                        "english": "can, may",
+                        "structure": ["可（以）不可以"],
+                        "sentences": [
+                            { "s": "老師，我可以不可以出去玩？", "w": ["老師", "，", "我", "可以不可以", "出去", "玩", "？"] },
+                            { "s": "爸爸，我可不可以跟你一起去買東西？", "w": ["爸爸", "，", "我", "可不可以", "跟", "你", "一起", "去", "買", "東西", "？"] },
+                            { "s": "媽媽，我可以不可以吃糖果？", "w": ["媽媽", "，", "我", "可以不可以", "吃", "糖果", "？"] },
+                            { "s": "他們可不可以喝果汁？", "w": ["他們", "可不可以", "喝", "果汁", "？"] },
+                            { "s": "我可不可以去你家？", "w": ["我", "可不可以", "去", "你", "家", "？"] },
+                            { "s": "可不可以借我錢？", "w": ["可不可以", "借", "我", "錢", "？"] },
+                            { "s": "我可不可以不要去？", "w": ["我", "可不可以", "不要", "去", "？"] },
+                            { "s": "請你快一點，可不可以？", "w": ["請", "你", "快一點", "，", "可不可以", "？"] },
+                            { "s": "我可不可以吃冰淇淋？", "w": ["我", "可不可以", "吃", "冰淇淋", "？"] },
+                            { "s": "我可不可以坐這裡？", "w": ["我", "可不可以", "坐", "這裡", "？"] }
+                        ]
+                    }
+                }
+            },
+            "L5": {
+                "title": "第五課：秋天快到了",
+                "content": {
+                    "…的時候": {
+                        "english": "when, during, while",
+                        "structure": ["情況", "的時候", "狀態"],
+                        "sentences": [
+                            { "s": "夏天的時候天氣太熱了。", "w": ["夏天", "的時候", "天氣", "太熱", "了", "。"] },
+                            { "s": "春天的時候，院子有很多顏色的花。", "w": ["春天", "的時候", "，", "院子", "有", "很多", "顏色", "的", "花", "。"] },
+                            { "s": "下課的時候，我想去打球。", "w": ["下課", "的時候", "，", "我", "想", "去", "打球", "。"] },
+                            { "s": "周末的時候，我們喜歡跑步和游泳。", "w": ["周末", "的時候", "，", "我們", "喜歡", "跑步", "和", "游泳", "。"] },
+                            { "s": "吃飯的時候，你會看電視嗎？", "w": ["吃飯", "的時候", "，", "你", "會", "看", "電視", "嗎", "？"] },
+                            { "s": "上課的時候不要說話。", "w": ["上課", "的時候", "不要", "說話", "。"] },
+                            { "s": "過馬路的時候要小心。", "w": ["過", "馬路", "的時候", "要", "小心", "。"] },
+                            { "s": "睡覺的時候要關燈。", "w": ["睡覺", "的時候", "要", "關燈", "。"] },
+                            { "s": "開心的時候我會笑。", "w": ["開心", "的時候", "我", "會", "笑", "。"] },
+                            { "s": "生病的時候要吃藥。", "w": ["生病", "的時候", "要", "吃藥", "。"] }
+                        ]
+                    },
+                    "變…… 了": {
+                        "english": "to change, become",
+                        "structure": ["變", "形容詞", "了"],
+                        "sentences": [
+                            { "s": "秋天的時候，樹葉變黃了。", "w": ["秋天", "的時候", "，", "樹葉", "變", "黃", "了", "。"] },
+                            { "s": "奶奶說我變漂亮了。", "w": ["奶奶", "說", "我", "變", "漂亮", "了", "。"] },
+                            { "s": "天氣熱了，雪人的身體變小了。", "w": ["天氣", "熱", "了", "，", "雪人", "的", "身體", "變", "小", "了", "。"] },
+                            { "s": "夏天的時候，樹葉變綠了。", "w": ["夏天", "的時候", "，", "樹葉", "變", "綠", "了", "。"] },
+                            { "s": "天氣變冷了。", "w": ["天氣", "變", "冷", "了", "。"] },
+                            { "s": "妹妹的頭髮變長了。", "w": ["妹妹", "的", "頭髮", "變", "長", "了", "。"] },
+                            { "s": "我的衣服變髒了。", "w": ["我", "的", "衣服", "變", "髒", "了", "。"] },
+                            { "s": "這裡的東西變貴了。", "w": ["這裡", "的", "東西", "變", "貴", "了", "。"] },
+                            { "s": "弟弟變胖了。", "w": ["弟弟", "變", "胖", "了", "。"] },
+                            { "s": "房間變乾淨了。", "w": ["房間", "變", "乾淨", "了", "。"] }
+                        ]
+                    },
+                    "是…… 的": {
+                        "english": "are / is ...",
+                        "structure": ["是", "顏色/特徵", "的"],
+                        "sentences": [
+                            { "s": "媽媽的自行車是白色的。", "w": ["媽媽", "的", "自行車", "是", "白色", "的", "。"] },
+                            { "s": "院子的花是紅色的。", "w": ["院子", "的", "花", "是", "紅色", "的", "。"] },
+                            { "s": "我的玩具車是黃色的。", "w": ["我", "的", "玩具車", "是", "黃色", "的", "。"] },
+                            { "s": "春天的花是紅色的。", "w": ["春天", "的", "花", "是", "紅色", "的", "。"] },
+                            { "s": "我的球是藍色的。", "w": ["我", "的", "球", "是", "藍色", "的", "。"] },
+                            { "s": "天空是藍色的。", "w": ["天空", "是", "藍色", "的", "。"] },
+                            { "s": "頭髮是黑色的。", "w": ["頭髮", "是", "黑色", "的", "。"] },
+                            { "s": "蘋果是紅色的。", "w": ["蘋果", "是", "紅色", "的", "。"] },
+                            { "s": "這本書是新的。", "w": ["這", "本", "書", "是", "新", "的", "。"] },
+                            { "s": "那個包包是舊的。", "w": ["那個", "包包", "是", "舊", "的", "。"] }
+                        ]
+                    },
+                    "都有": {
+                        "english": "have both or all of something",
+                        "structure": ["A、B", "都有"],
+                        "sentences": [
+                            { "s": "大文家的院子有很多花，紅色的、白色的都有。", "w": ["大文", "家", "的", "院子", "有", "很多", "花", "，", "紅色", "的", "、", "白色", "的", "都有", "。"] },
+                            { "s": "我家有很多吃的東西，麵包、水果、牛奶都有。", "w": ["我", "家", "有", "很多", "吃", "的", "東西", "，", "麵包", "、", "水果", "、", "牛奶", "都有", "。"] },
+                            { "s": "玩具、書都有。", "w": ["玩具", "、", "書", "都有", "。"] },
+                            { "s": "弟弟有很多玩具車，大的、小的都有。", "w": ["弟弟", "有", "很多", "玩具車", "，", "大", "的", "、", "小", "的", "都有", "。"] },
+                            { "s": "有很多東西，筆、書都有。", "w": ["有", "很多", "東西", "，", "筆", "、", "書", "都有", "。"] },
+                            { "s": "這裡有貓也有狗，都有。", "w": ["這裡", "有", "貓", "也", "有", "狗", "，", "都有", "。"] },
+                            { "s": "男生女生都有。", "w": ["男生", "女生", "都有", "。"] },
+                            { "s": "這裡中文英文書都有。", "w": ["這裡", "中文", "英文", "書", "都有", "。"] },
+                            { "s": "紅茶綠茶都有。", "w": ["紅茶", "綠茶", "都有", "。"] },
+                            { "s": "這裡什麼都有。", "w": ["這裡", "什麼", "都有", "。"] }
+                        ]
+                    }
+                }
+            },
+            "L6": {
+                "title": "第六課：農曆新年",
+                "content": {
+                    "給（人）V": {
+                        "english": "to (whom) do something",
+                        "structure": ["給", "人", "動作"],
+                        "sentences": [
+                            { "s": "今天，老師給大家介紹新同學。", "w": ["今天", "，", "老師", "給", "大家", "介紹", "新", "同學", "。"] },
+                            { "s": "媽媽不在家，爸爸給我們做晚飯。", "w": ["媽媽", "不", "在", "家", "，", "爸爸", "給", "我們", "做", "晚飯", "。"] },
+                            { "s": "農曆新年的時候，我給爺爺、奶奶拜年。", "w": ["農曆", "新年", "的時候", "，", "我", "給", "爺爺", "、", "奶奶", "拜年", "。"] },
+                            { "s": "我生日的時候，媽媽給我做蛋糕。", "w": ["我", "生日", "的時候", "，", "媽媽", "給", "我", "做", "蛋糕", "。"] },
+                            { "s": "生日的時候，爸爸給我買了一個玩具。", "w": ["生日", "的時候", "，", "爸爸", "給", "我", "買", "了", "一個", "玩具", "。"] },
+                            { "s": "我給媽媽打電話。", "w": ["我", "給", "媽媽", "打電話", "。"] },
+                            { "s": "我給同學看照片。", "w": ["我", "給", "同學", "看", "照片", "。"] },
+                            { "s": "我給老師寫信。", "w": ["我", "給", "老師", "寫信", "。"] },
+                            { "s": "爺爺給弟弟講故事。", "w": ["爺爺", "給", "弟弟", "講", "故事", "。"] },
+                            { "s": "請給我一杯水。", "w": ["請", "給", "我", "一", "杯", "水", "。"] }
+                        ]
+                    },
+                    "會": {
+                        "english": "will (future)",
+                        "structure": ["時間", "會", "做什麼"],
+                        "sentences": [
+                            { "s": "新年的時候，媽媽會去超市買年糕。", "w": ["新年", "的時候", "，", "媽媽", "會", "去", "超市", "買", "年糕", "。"] },
+                            { "s": "周末的時候，我會去運動。", "w": ["周末", "的時候", "，", "我", "會", "去", "運動", "。"] },
+                            { "s": "下課以後，他們會一起去打球。", "w": ["下課", "以後", "，", "他們", "會", "一起", "去", "打球", "。"] },
+                            { "s": "明天爺爺會去跑步。", "w": ["明天", "爺爺", "會", "去", "跑步", "。"] },
+                            { "s": "下個星期，我會去圖書館。", "w": ["下個", "星期", "，", "我", "會", "去", "圖書館", "。"] },
+                            { "s": "明天晚上我會做功課。", "w": ["明天", "晚上", "我", "會", "做", "功課", "。"] },
+                            { "s": "星期六爸爸會洗車。", "w": ["星期六", "爸爸", "會", "洗車", "。"] },
+                            { "s": "明天會下雨。", "w": ["明天", "會", "下雨", "。"] },
+                            { "s": "明年我們會去日本旅行。", "w": ["明年", "我們", "會", "去", "日本", "旅行", "。"] },
+                            { "s": "晚一點我會打電話給你。", "w": ["晚一點", "我", "會", "打電話", "給", "你", "。"] }
+                        ]
+                    },
+                    "還": {
+                        "english": "in addition, also",
+                        "structure": ["還", "有/做什麼"],
+                        "sentences": [
+                            { "s": "我今天早餐吃了麵包，還喝了牛奶。", "w": ["我", "今天", "早餐", "吃", "了", "麵包", "，", "還", "喝", "了", "牛奶", "。"] },
+                            { "s": "媽媽買了青菜，還買了牛肉。", "w": ["媽媽", "買", "了", "青菜", "，", "還", "買", "了", "牛肉", "。"] },
+                            { "s": "我們要去吃飯，還要去超市買東西。", "w": ["我們", "要", "去", "吃飯", "，", "還要", "去", "超市", "買", "東西", "。"] },
+                            { "s": "大文想買漫畫書，還想買玩具。", "w": ["大文", "想", "買", "漫畫書", "，", "還", "想", "買", "玩具", "。"] },
+                            { "s": "爸爸會做飯，還會洗碗。", "w": ["爸爸", "會", "做飯", "，", "還會", "洗碗", "。"] },
+                            { "s": "我有筆還有紙。", "w": ["我", "有", "筆", "還有", "紙", "。"] },
+                            { "s": "這裡有山還有水。", "w": ["這裡", "有", "山", "還有", "水", "。"] },
+                            { "s": "他會唱歌還會跳舞。", "w": ["他", "會", "唱歌", "還會", "跳舞", "。"] },
+                            { "s": "房間有桌子還有椅子。", "w": ["房間", "有", "桌子", "還有", "椅子", "。"] },
+                            { "s": "我要去圖書館，還要去看電影。", "w": ["我", "要", "去", "圖書館", "，", "還要", "去", "看", "電影", "。"] }
+                        ]
+                    },
+                    "每…… 都……": {
+                        "english": "every... (always)...",
+                        "structure": ["每……", "都……"],
+                        "sentences": [
+                            { "s": "大文每個星期都去中文學校。", "w": ["大文", "每個", "星期", "都", "去", "中文", "學校", "。"] },
+                            { "s": "爺爺每天都游泳。", "w": ["爺爺", "每天", "都", "游泳", "。"] },
+                            { "s": "他每個周末都運動。", "w": ["他", "每個", "周末", "都", "運動", "。"] },
+                            { "s": "我們每年都給爺爺、奶奶拜年。", "w": ["我們", "每年", "都", "給", "爺爺", "、", "奶奶", "拜年", "。"] },
+                            { "s": "我每天都喝牛奶。", "w": ["我", "每天", "都", "喝", "牛奶", "。"] },
+                            { "s": "每個人都喜歡。", "w": ["每個人", "都", "喜歡", "。"] },
+                            { "s": "每個學生都有書。", "w": ["每個", "學生", "都", "有", "書", "。"] },
+                            { "s": "我每年都去旅行。", "w": ["我", "每年", "都", "去", "旅行", "。"] },
+                            { "s": "他每次都遲到。", "w": ["他", "每次", "都", "遲到", "。"] },
+                            { "s": "每天都要睡覺。", "w": ["每天", "都", "要", "睡覺", "。"] }
+                        ]
+                    }
+                }
+            },
+            "L7": {
+                "title": "第七課：早一點睡覺",
+                "content": {
+                    "早／晚一點": {
+                        "english": "a little earlier / later",
+                        "structure": ["早 / 晚", "一點"],
+                        "sentences": [
+                            { "s": "今天心美想早一點睡覺。", "w": ["今天", "心美", "想", "早一點", "睡覺", "。"] },
+                            { "s": "媽媽，我還不餓，我想晚一點吃晚飯，好嗎？", "w": ["媽媽", "，", "我", "還", "不", "餓", "，", "我", "想", "晚一點", "吃", "晚飯", "，", "好", "嗎", "？"] },
+                            { "s": "明天星期一，我想早一點去學校。", "w": ["明天", "星期一", "，", "我", "想", "早一點", "去", "學校", "。"] },
+                            { "s": "我想早一點吃晚飯。", "w": ["我", "想", "早一點", "吃", "晚飯", "。"] },
+                            { "s": "我們晚一點去運動，好嗎？", "w": ["我們", "晚一點", "去", "運動", "，", "好", "嗎", "？"] },
+                            { "s": "我要早一點起床。", "w": ["我", "要", "早一點", "起床", "。"] },
+                            { "s": "爸爸今天晚一點回家。", "w": ["爸爸", "今天", "晚一點", "回家", "。"] },
+                            { "s": "請你早一點做完。", "w": ["請", "你", "早一點", "做", "完", "。"] },
+                            { "s": "我們可以晚一點再說。", "w": ["我們", "可以", "晚一點", "再", "說", "。"] },
+                            { "s": "明天請早一點出門。", "w": ["明天", "請", "早一點", "出門", "。"] }
+                        ]
+                    },
+                    "該…… 了": {
+                        "english": "should / ought to...",
+                        "structure": ["該", "做什麼", "了"],
+                        "sentences": [
+                            { "s": "我該去中文學校了。", "w": ["我", "該", "去", "中文", "學校", "了", "。"] },
+                            { "s": "大文該刷牙了。", "w": ["大文", "該", "刷牙", "了", "。"] },
+                            { "s": "很晚了，該睡覺了。", "w": ["很", "晚", "了", "，", "該", "睡覺", "了", "。"] },
+                            { "s": "東明該洗澡了。", "w": ["東明", "該", "洗澡", "了", "。"] },
+                            { "s": "該回家了。", "w": ["該", "回家", "了", "。"] },
+                            { "s": "該上課了。", "w": ["該", "上課", "了", "。"] },
+                            { "s": "該吃飯了。", "w": ["該", "吃飯", "了", "。"] },
+                            { "s": "我們該出發了。", "w": ["我們", "該", "出發", "了", "。"] },
+                            { "s": "太陽出來了，該起床了。", "w": ["太陽", "出來", "了", "，", "該", "起床", "了", "。"] },
+                            { "s": "累了就該休息了。", "w": ["累", "了", "就", "該", "休息", "了", "。"] }
+                        ]
+                    },
+                    "別…… 了": {
+                        "english": "don't...",
+                        "structure": ["別", "做什麼", "了"],
+                        "sentences": [
+                            { "s": "別忘了，明天要去中文學校學華語。", "w": ["別", "忘", "了", "，", "明天", "要", "去", "中文", "學校", "學", "華語", "。"] },
+                            { "s": "別睡了，我們快點出去吃早飯。", "w": ["別", "睡", "了", "，", "我們", "快點", "出去", "吃", "早飯", "。"] },
+                            { "s": "別找了，媽媽不在家。", "w": ["別", "找", "了", "，", "媽媽", "不", "在", "家", "。"] },
+                            { "s": "別看電視了，快點去吃飯。", "w": ["別", "看", "電視", "了", "，", "快點", "去", "吃飯", "。"] },
+                            { "s": "別找了，貓在房間裡面。", "w": ["別", "找", "了", "，", "貓", "在", "房間", "裡面", "。"] },
+                            { "s": "別說話了。", "w": ["別", "說話", "了", "。"] },
+                            { "s": "別玩了，快去寫功課。", "w": ["別", "玩", "了", "，", "快", "去", "寫", "功課", "。"] },
+                            { "s": "別哭了。", "w": ["別", "哭", "了", "。"] },
+                            { "s": "別生氣了。", "w": ["別", "生氣", "了", "。"] },
+                            { "s": "別擔心了。", "w": ["別", "擔心", "了", "。"] }
+                        ]
+                    },
+                    "用（東西）（做事）": {
+                        "english": "to use something to do something",
+                        "structure": ["用", "工具", "動作"],
+                        "sentences": [
+                            { "s": "姊姊用肥皂洗臉。", "w": ["姊姊", "用", "肥皂", "洗臉", "。"] },
+                            { "s": "新同學用照片介紹家人。", "w": ["新", "同學", "用", "照片", "介紹", "家人", "。"] },
+                            { "s": "好，你可以用我的手機聽音樂。", "w": ["好", "，", "你", "可以", "用", "我", "的", "手機", "聽", "音樂", "。"] },
+                            { "s": "我用肥皂洗澡。", "w": ["我", "用", "肥皂", "洗澡", "。"] },
+                            { "s": "我用電腦畫雪人。", "w": ["我", "用", "電腦", "畫", "雪人", "。"] },
+                            { "s": "我們用筷子吃飯。", "w": ["我們", "用", "筷子", "吃飯", "。"] },
+                            { "s": "我用筆寫字。", "w": ["我", "用", "筆", "寫字", "。"] },
+                            { "s": "我們用眼睛看。", "w": ["我們", "用", "眼睛", "看", "。"] },
+                            { "s": "我用耳朵聽音樂。", "w": ["我", "用", "耳朵", "聽", "音樂", "。"] },
+                            { "s": "媽媽用錢買東西。", "w": ["媽媽", "用", "錢", "買", "東西", "。"] }
+                        ]
+                    }
+                }
+            },
+            "L8": {
+                "title": "第八課：我的寵物",
+                "content": {
+                    "帶": {
+                        "english": "to bring (someone) to do something",
+                        "structure": ["帶", "誰", "去", "做什麼"],
+                        "sentences": [
+                            { "s": "大文帶狗去散步。", "w": ["大文", "帶", "狗", "去", "散步", "。"] },
+                            { "s": "媽媽帶我去超級市場買東西。", "w": ["媽媽", "帶", "我", "去", "超級市場", "買", "東西", "。"] },
+                            { "s": "老師帶我們去吃飯。", "w": ["老師", "帶", "我們", "去", "吃飯", "。"] },
+                            { "s": "爸爸帶我去運動。", "w": ["爸爸", "帶", "我", "去", "運動", "。"] },
+                            { "s": "我想帶妹妹去公園。", "w": ["我", "想", "帶", "妹妹", "去", "公園", "。"] },
+                            { "s": "我帶書去學校。", "w": ["我", "帶", "書", "去", "學校", "。"] },
+                            { "s": "今天帶傘出門。", "w": ["今天", "帶", "傘", "出門", "。"] },
+                            { "s": "我帶朋友回家。", "w": ["我", "帶", "朋友", "回家", "。"] },
+                            { "s": "媽媽帶錢去買菜。", "w": ["媽媽", "帶", "錢", "去", "買菜", "。"] },
+                            { "s": "爺爺帶弟弟去玩。", "w": ["爺爺", "帶", "弟弟", "去", "玩", "。"] }
+                        ]
+                    },
+                    "V過": {
+                        "english": "experience marker (have done V)",
+                        "structure": ["V", "過", "經驗"],
+                        "sentences": [
+                            { "s": "張莉沒吃過炒飯。", "w": ["張莉", "沒", "吃過", "炒飯", "。"] },
+                            { "s": "我沒去過臺灣。", "w": ["我", "沒", "去過", "臺灣", "。"] },
+                            { "s": "沒有，我沒養過兔子。", "w": ["沒有", "，", "我", "沒", "養過", "兔子", "。"] },
+                            { "s": "我養過狗，可是沒養過貓。", "w": ["我", "養過", "狗", "，", "可是", "沒", "養過", "貓", "。"] },
+                            { "s": "我不認識他，沒聽過他的名字。", "w": ["我", "不", "認識", "他", "，", "沒", "聽過", "他", "的", "名字", "。"] },
+                            { "s": "我看過這本書。", "w": ["我", "看過", "這", "本", "書", "。"] },
+                            { "s": "你吃過臭豆腐嗎？", "w": ["你", "吃過", "臭豆腐", "嗎", "？"] },
+                            { "s": "我見過那個人。", "w": ["我", "見過", "那", "個", "人", "。"] },
+                            { "s": "我學過一點日文。", "w": ["我", "學過", "一點", "日文", "。"] },
+                            { "s": "我坐過飛機。", "w": ["我", "坐過", "飛機", "。"] }
+                        ]
+                    },
+                    "上個月／上個星期": {
+                        "english": "last month / last week",
+                        "structure": ["上個", "月/星期"],
+                        "sentences": [
+                            { "s": "張莉的貓上個月不見了。", "w": ["張莉", "的", "貓", "上個月", "不見", "了", "。"] },
+                            { "s": "上個星期我沒去中文學校學華語。", "w": ["上個", "星期", "我", "沒", "去", "中文", "學校", "學", "華語", "。"] },
+                            { "s": "上個月媽媽買了很多禮物。", "w": ["上個月", "媽媽", "買", "了", "很多", "禮物", "。"] },
+                            { "s": "上個月十號是農曆新年。", "w": ["上個月", "十號", "是", "農曆", "新年", "。"] },
+                            { "s": "上個星期我跟媽媽去過超市。", "w": ["上個", "星期", "我", "跟", "媽媽", "去過", "超市", "。"] },
+                            { "s": "上個星期我們去動物園。", "w": ["上個", "星期", "我們", "去", "動物園", "。"] },
+                            { "s": "上個月天氣很冷。", "w": ["上個月", "天氣", "很", "冷", "。"] },
+                            { "s": "上個星期考試。", "w": ["上個", "星期", "考試", "。"] },
+                            { "s": "上個月爸爸買了新車。", "w": ["上個月", "爸爸", "買", "了", "新", "車", "。"] },
+                            { "s": "上個星期我生病了。", "w": ["上個", "星期", "我", "生病", "了", "。"] }
+                        ]
+                    },
+                    "送給": {
+                        "english": "to give (as a present)",
+                        "structure": ["送給", "誰"],
+                        "sentences": [
+                            { "s": "生日的時候，奶奶送給我一隻狗。", "w": ["生日", "的時候", "，", "奶奶", "送給", "我", "一隻", "狗", "。"] },
+                            { "s": "新年的時候，媽媽做年糕送給林阿姨。", "w": ["新年", "的時候", "，", "媽媽", "做", "年糕", "送給", "林", "阿姨", "。"] },
+                            { "s": "我送給媽媽很多紅色的花。", "w": ["我", "送給", "媽媽", "很多", "紅色", "的", "花", "。"] },
+                            { "s": "農曆新年的時候，爺爺送給我紅包。", "w": ["農曆", "新年", "的時候", "，", "爺爺", "送給", "我", "紅包", "。"] },
+                            { "s": "妹妹送給我一張卡片。", "w": ["妹妹", "送給", "我", "一張", "卡片", "。"] },
+                            { "s": "我送給老師一束花。", "w": ["我", "送給", "老師", "一", "束", "花", "。"] },
+                            { "s": "我要送給朋友禮物。", "w": ["我", "要", "送給", "朋友", "禮物", "。"] },
+                            { "s": "爸爸送給媽媽項鍊。", "w": ["爸爸", "送給", "媽媽", "項鍊", "。"] },
+                            { "s": "我送給弟弟玩具。", "w": ["我", "送給", "弟弟", "玩具", "。"] },
+                            { "s": "哥哥送給爸爸手錶。", "w": ["哥哥", "送給", "爸爸", "手錶", "。"] }
+                        ]
+                    }
+                }
+            },
+            "L9": {
+                "title": "第九課：音樂教室在北方",
+                "content": {
+                    "東方／西方…": {
+                        "english": "East / West / South / North",
+                        "structure": ["方向"],
+                        "sentences": [
+                            { "s": "足球場在東方。", "w": ["足球場", "在", "東方", "。"] },
+                            { "s": "東明家在西方。", "w": ["東明", "家", "在", "西方", "。"] },
+                            { "s": "教室在北方。", "w": ["教室", "在", "北方", "。"] },
+                            { "s": "朋友家在南方。", "w": ["朋友", "家", "在", "南方", "。"] },
+                            { "s": "校門口在北方。", "w": ["校門口", "在", "北方", "。"] },
+                            { "s": "太陽在東方。", "w": ["太陽", "在", "東方", "。"] },
+                            { "s": "圖書館在西方。", "w": ["圖書館", "在", "西方", "。"] },
+                            { "s": "那座山在南方。", "w": ["那", "座", "山", "在", "南方", "。"] },
+                            { "s": "大海在北方。", "w": ["大海", "在", "北方", "。"] },
+                            { "s": "郵局在東方。", "w": ["郵局", "在", "東方", "。"] }
+                        ]
+                    },
+                    "告訴": {
+                        "english": "to tell",
+                        "structure": ["告訴", "誰", "事情"],
+                        "sentences": [
+                            { "s": "指南針告訴我們南方和北方在哪裡。", "w": ["指南針", "告訴", "我們", "南方", "和", "北方", "在", "哪裡", "。"] },
+                            { "s": "老師告訴我們足球場在哪裡。", "w": ["老師", "告訴", "我們", "足球場", "在", "哪裡", "。"] },
+                            { "s": "媽媽告訴東明玩具在桌子上面。", "w": ["媽媽", "告訴", "東明", "玩具", "在", "桌子", "上面", "。"] },
+                            { "s": "姊姊告訴我禮物在房間裡面。", "w": ["姊姊", "告訴", "我", "禮物", "在", "房間", "裡面", "。"] },
+                            { "s": "地圖告訴我們學校在哪裡。", "w": ["地圖", "告訴", "我們", "學校", "在", "哪裡", "。"] },
+                            { "s": "請告訴我答案。", "w": ["請", "告訴", "我", "答案", "。"] },
+                            { "s": "我要告訴老師這件事。", "w": ["我", "要", "告訴", "老師", "這", "件", "事", "。"] },
+                            { "s": "告訴大家一個好消息。", "w": ["告訴", "大家", "一個", "好", "消息", "。"] },
+                            { "s": "不要告訴別人。", "w": ["不要", "告訴", "別人", "。"] },
+                            { "s": "請告訴我現在幾點。", "w": ["請", "告訴", "我", "現在", "幾點", "。"] }
+                        ]
+                    },
+                    "因為…… 所以……": {
+                        "english": "Because... so / therefore...",
+                        "structure": ["因為", "原因", "所以", "結果"],
+                        "sentences": [
+                            { "s": "因為音樂教室在北方，所以足球場在東方。", "w": ["因為", "音樂", "教室", "在", "北方", "，", "所以", "足球場", "在", "東方", "。"] },
+                            { "s": "因為妹妹喜歡喝牛奶，所以媽媽去超市買牛奶。", "w": ["因為", "妹妹", "喜歡", "喝", "牛奶", "，", "所以", "媽媽", "去", "超市", "買", "牛奶", "。"] },
+                            { "s": "因為他喜歡游泳，所以常常跟爸爸一起游泳。", "w": ["因為", "他", "喜歡", "游泳", "，", "所以", "常常", "跟", "爸爸", "一起", "游泳", "。"] },
+                            { "s": "因為夏天太熱了，所以我不喜歡夏天。", "w": ["因為", "夏天", "太熱", "了", "，", "所以", "我", "不", "喜歡", "夏天", "。"] },
+                            { "s": "因為下雨了，所以我就不出去。", "w": ["因為", "下雨", "了", "，", "所以", "我", "就", "不", "出去", "。"] },
+                            { "s": "因為很晚了，所以要睡覺。", "w": ["因為", "很", "晚", "了", "，", "所以", "要", "睡覺", "。"] },
+                            { "s": "因為肚子餓，所以吃飯。", "w": ["因為", "肚子", "餓", "，", "所以", "吃飯", "。"] },
+                            { "s": "因為沒錢，所以不買。", "w": ["因為", "沒", "錢", "，", "所以", "不", "買", "。"] },
+                            { "s": "因為生病，所以沒去上學。", "w": ["因為", "生病", "，", "所以", "沒", "去", "上學", "。"] },
+                            { "s": "因為下雨，所以要帶傘。", "w": ["因為", "下雨", "，", "所以", "要", "帶", "傘", "。"] }
+                        ]
+                    }
+                }
+            },
+            "L10": {
+                "title": "第十課：外公、外婆住在臺灣",
+                "content": {
+                    "本來…… 現在……": {
+                        "english": "Originally... (but) now...",
+                        "structure": ["本來", "以前", "現在", "現況"],
+                        "sentences": [
+                            { "s": "我本來喜歡喝牛奶，現在我喜歡喝果汁。", "w": ["我", "本來", "喜歡", "喝", "牛奶", "，", "現在", "我", "喜歡", "喝", "果汁", "。"] },
+                            { "s": "叔叔本來住在臺南，工作以後，他住在臺北。", "w": ["叔叔", "本來", "住", "在", "臺南", "，", "工作", "以後", "，", "他", "住", "在", "臺北", "。"] },
+                            { "s": "我們班本來有十個人，現在有十二個人。", "w": ["我們", "班", "本來", "有", "十", "個", "人", "，", "現在", "有", "十二", "個", "人", "。"] },
+                            { "s": "爺爺、奶奶本來住在臺北，退休以後，他們住在臺南。", "w": ["爺爺", "、", "奶奶", "本來", "住", "在", "臺北", "，", "退休", "以後", "，", "他們", "住", "在", "臺南", "。"] },
+                            { "s": "妹妹本來喜歡畫畫，去中文學校以後，她現在喜歡寫字。", "w": ["妹妹", "本來", "喜歡", "畫畫", "，", "去", "中文", "學校", "以後", "，", "她", "現在", "喜歡", "寫字", "。"] },
+                            { "s": "我本來想去，後來沒去。", "w": ["我", "本來", "想", "去", "，", "後來", "沒", "去", "。"] },
+                            { "s": "本來天氣很熱，現在涼快了。", "w": ["本來", "天氣", "很", "熱", "，", "現在", "涼快", "了", "。"] },
+                            { "s": "本來是晴天，現在下雨了。", "w": ["本來", "是", "晴天", "，", "現在", "下雨", "了", "。"] },
+                            { "s": "我本來不會，現在會了。", "w": ["我", "本來", "不", "會", "，", "現在", "會", "了", "。"] },
+                            { "s": "本來沒有，現在有了。", "w": ["本來", "沒有", "，", "現在", "有", "了", "。"] }
+                        ]
+                    },
+                    "每…… 都 V 一次": {
+                        "english": "every... (do something) once",
+                        "structure": ["每…", "都…", "一次"],
+                        "sentences": [
+                            { "s": "我們每年都去看外公、外婆一次。", "w": ["我們", "每年", "都", "去", "看", "外公", "、", "外婆", "一次", "。"] },
+                            { "s": "他們每個夏天都回臺灣一次。", "w": ["他們", "每個", "夏天", "都", "回", "臺灣", "一次", "。"] },
+                            { "s": "心美每個星期都去中文學校一次。", "w": ["心美", "每個", "星期", "都", "去", "中文", "學校", "一次", "。"] },
+                            { "s": "爸爸、媽媽每個星期都去超市一次。", "w": ["爸爸", "、", "媽媽", "每個", "星期", "都", "去", "超市", "一次", "。"] },
+                            { "s": "爸爸每年都去美國一次。", "w": ["爸爸", "每年", "都", "去", "美國", "一次", "。"] },
+                            { "s": "我每天都刷牙一次。", "w": ["我", "每天", "都", "刷牙", "一次", "。"] },
+                            { "s": "我們每周都運動一次。", "w": ["我們", "每周", "都", "運動", "一次", "。"] },
+                            { "s": "爸爸每個月都剪頭髮一次。", "w": ["爸爸", "每個月", "都", "剪", "頭髮", "一次", "。"] },
+                            { "s": "我每年都檢查身體一次。", "w": ["我", "每年", "都", "檢查", "身體", "一次", "。"] },
+                            { "s": "我每天都洗澡一次。", "w": ["我", "每天", "都", "洗澡", "一次", "。"] }
+                        ]
+                    },
+                    "住在": {
+                        "english": "to live in",
+                        "structure": ["住在", "地點"],
+                        "sentences": [
+                            { "s": "他的姑姑住在臺北。", "w": ["他", "的", "姑姑", "住", "在", "臺北", "。"] },
+                            { "s": "我的爺爺、奶奶住在臺南。", "w": ["我", "的", "爺爺", "、", "奶奶", "住", "在", "臺南", "。"] },
+                            { "s": "我外公、外婆住在紐約。", "w": ["我", "外公", "、", "外婆", "住", "在", "紐約", "。"] },
+                            { "s": "我阿姨住在法國。", "w": ["我", "阿姨", "住", "在", "法國", "。"] },
+                            { "s": "舅舅本來住在英國，現在住在德國。", "w": ["舅舅", "本來", "住", "在", "英國", "，", "現在", "住", "在", "德國", "。"] },
+                            { "s": "我家住在山上。", "w": ["我", "家", "住", "在", "山上", "。"] },
+                            { "s": "他住在海邊。", "w": ["他", "住", "在", "海邊", "。"] },
+                            { "s": "我們住在城市裡。", "w": ["我們", "住", "在", "城市", "裡", "。"] },
+                            { "s": "姊姊住在公寓。", "w": ["姊姊", "住", "在", "公寓", "。"] },
+                            { "s": "我就住在學校附近。", "w": ["我", "就", "住", "在", "學校", "附近", "。"] }
+                        ]
+                    }
+                }
+            },
+            "L11": {
+                "title": "第十一課：去動物園",
+                "content": {
+                    "這一次": {
+                        "english": "This time",
+                        "structure": ["這一次", "期望/計畫"],
+                        "sentences": [
+                            { "s": "這一次我希望可以看到熊貓。", "w": ["這一次", "我", "希望", "可以", "看到", "熊貓", "。"] },
+                            { "s": "這一次暑假，我想去臺灣看外婆。", "w": ["這一次", "暑假", "，", "我", "想", "去", "臺灣", "看", "外婆", "。"] },
+                            { "s": "這一次去動物園，我希望可以看到猴子。", "w": ["這一次", "去", "動物園", "，", "我", "希望", "可以", "看到", "猴子", "。"] },
+                            { "s": "這一次去臺灣，我想吃牛肉麵。", "w": ["這一次", "去", "臺灣", "，", "我", "想", "吃", "牛肉麵", "。"] },
+                            { "s": "這一次考得很好。", "w": ["這一次", "考", "得", "很", "好", "。"] },
+                            { "s": "這一次我們要去日本。", "w": ["這一次", "我們", "要", "去", "日本", "。"] },
+                            { "s": "這一次我請客。", "w": ["這一次", "我", "請客", "。"] },
+                            { "s": "這一次是真的。", "w": ["這一次", "是", "真", "的", "。"] },
+                            { "s": "這一次不一樣。", "w": ["這一次", "不", "一樣", "。"] },
+                            { "s": "這一次我們會贏。", "w": ["這一次", "我們", "會", "贏", "。"] }
+                        ]
+                    },
+                    "不但…還": {
+                        "english": "Not only... but also...",
+                        "structure": ["不但", "A", "還", "B"],
+                        "sentences": [
+                            { "s": "哥哥不但喜歡唱歌，還喜歡跳舞。", "w": ["哥哥", "不但", "喜歡", "唱歌", "，", "還", "喜歡", "跳舞", "。"] },
+                            { "s": "院子不但有紅色的花，還有白色的花。", "w": ["院子", "不但", "有", "紅色", "的", "花", "，", "還有", "白色", "的", "花", "。"] },
+                            { "s": "早飯不但有牛奶、果汁，還有水果。", "w": ["早飯", "不但", "有", "牛奶", "、", "果汁", "，", "還有", "水果", "。"] },
+                            { "s": "妹妹不但喜歡跑步，還喜歡游泳。", "w": ["妹妹", "不但", "喜歡", "跑步", "，", "還", "喜歡", "游泳", "。"] },
+                            { "s": "動物園現在不但有老虎，還有獅子。", "w": ["動物園", "現在", "不但", "有", "老虎", "，", "還有", "獅子", "。"] },
+                            { "s": "他不但是聰明，還很用功。", "w": ["他", "不但", "是", "聰明", "，", "還", "很", "用功", "。"] },
+                            { "s": "這裡不但便宜，還很好吃。", "w": ["這裡", "不但", "便宜", "，", "還", "很", "好吃", "。"] },
+                            { "s": "她不但漂亮，還很善良。", "w": ["她", "不但", "漂亮", "，", "還", "很", "善良", "。"] },
+                            { "s": "我不但會說，還會寫。", "w": ["我", "不但", "會", "說", "，", "還會", "寫", "。"] },
+                            { "s": "外面不但下雨，還打雷。", "w": ["外面", "不但", "下雨", "，", "還", "打雷", "。"] }
+                        ]
+                    },
+                    "胖胖的／長長的": {
+                        "english": "Reduplication adjectives (chubby, long...)",
+                        "structure": ["疊字", "形容詞"],
+                        "sentences": [
+                            { "s": "熊貓胖胖的，真可愛！", "w": ["熊貓", "胖胖的", "，", "真", "可愛", "！"] },
+                            { "s": "弟弟胖胖的，很可愛。", "w": ["弟弟", "胖胖的", "，", "很", "可愛", "。"] },
+                            { "s": "長頸鹿脖子長長的，我很喜歡。", "w": ["長頸鹿", "脖子", "長長的", "，", "我", "很", "喜歡", "。"] },
+                            { "s": "雪人的身體胖胖的，太可愛了！", "w": ["雪人", "的", "身體", "胖胖的", "，", "太", "可愛", "了", "！"] },
+                            { "s": "大象鼻子長長的，真可愛。", "w": ["大象", "鼻子", "長長的", "，", "真", "可愛", "。"] },
+                            { "s": "妹妹的臉圓圓的。", "w": ["妹妹", "的", "臉", "圓圓的", "。"] },
+                            { "s": "小嬰兒的手小小的。", "w": ["小嬰兒", "的", "手", "小小的", "。"] },
+                            { "s": "她的眼睛大大的。", "w": ["她", "的", "眼睛", "大大的", "。"] },
+                            { "s": "他的頭髮黑黑的。", "w": ["他", "的", "頭髮", "黑黑的", "。"] },
+                            { "s": "蘋果紅紅的。", "w": ["蘋果", "紅紅的", "。"] }
+                        ]
+                    },
+                    "真……": {
+                        "english": "Really...",
+                        "structure": ["真", "形容詞"],
+                        "sentences": [
+                            { "s": "長頸鹿脖子長長的，真可愛。", "w": ["長頸鹿", "脖子", "長長的", "，", "真", "可愛", "。"] },
+                            { "s": "法國的冬天真冷。", "w": ["法國", "的", "冬天", "真", "冷", "。"] },
+                            { "s": "今天有兩個新同學，我真高興。", "w": ["今天", "有", "兩", "個", "新", "同學", "，", "我", "真", "高興", "。"] },
+                            { "s": "我不喜歡夏天，夏天真熱。", "w": ["我", "不", "喜歡", "夏天", "，", "夏天", "真", "熱", "。"] },
+                            { "s": "周末我們可以一起玩，真好。", "w": ["周末", "我們", "可以", "一起", "玩", "，", "真", "好", "。"] },
+                            { "s": "媽媽做的菜真好吃。", "w": ["媽媽", "做", "的", "菜", "真", "好吃", "。"] },
+                            { "s": "這裡真好玩。", "w": ["這裡", "真", "好玩", "。"] },
+                            { "s": "這朵花真漂亮。", "w": ["這", "朵", "花", "真", "漂亮", "。"] },
+                            { "s": "弟弟真聰明。", "w": ["弟弟", "真", "聰明", "。"] },
+                            { "s": "這本書真有趣。", "w": ["這", "本", "書", "真", "有趣", "。"] }
+                        ]
+                    },
+                    "喜歡 + N": {
+                        "english": "Favorite / Like + Noun",
+                        "structure": ["喜歡", "名詞"],
+                        "sentences": [
+                            { "s": "大象和老虎是我最喜歡的動物。", "w": ["大象", "和", "老虎", "是", "我", "最", "喜歡", "的", "動物", "。"] },
+                            { "s": "狗和貓都是我喜歡的寵物。", "w": ["狗", "和", "貓", "都", "是", "我", "喜歡", "的", "寵物", "。"] },
+                            { "s": "打球是我很喜歡的運動。", "w": ["打球", "是", "我", "很", "喜歡", "的", "運動", "。"] },
+                            { "s": "熊貓是我最喜歡的動物。", "w": ["熊貓", "是", "我", "最", "喜歡", "的", "動物", "。"] },
+                            { "s": "西瓜是我很喜歡的水果。", "w": ["西瓜", "是", "我", "很", "喜歡", "的", "水果", "。"] },
+                            { "s": "我喜歡夏天。", "w": ["我", "喜歡", "夏天", "。"] },
+                            { "s": "弟弟喜歡冬天。", "w": ["弟弟", "喜歡", "冬天", "。"] },
+                            { "s": "我們喜歡音樂。", "w": ["我們", "喜歡", "音樂", "。"] },
+                            { "s": "姊姊喜歡畫畫。", "w": ["姊姊", "喜歡", "畫畫", "。"] },
+                            { "s": "大家喜歡旅行。", "w": ["大家", "喜歡", "旅行", "。"] }
+                        ]
+                    }
+                }
+            },
+            "L12": {
+                "title": "第十二課：打網路電話",
+                "content": {
+                    "很久沒": {
+                        "english": "Haven't (done something) for a long time",
+                        "structure": ["很久", "沒", "V", "了"],
+                        "sentences": [
+                            { "s": "我很久沒跟爺爺、奶奶說話了。", "w": ["我", "很久", "沒", "跟", "爺爺", "、", "奶奶", "說話", "了", "。"] },
+                            { "s": "我們很久沒一起去吃飯了。", "w": ["我們", "很久", "沒", "一起", "去", "吃", "飯", "了", "。"] },
+                            { "s": "爸爸很久沒運動了。", "w": ["爸爸", "很久", "沒", "運動", "了", "。"] },
+                            { "s": "我們很久沒去動物園了。", "w": ["我們", "很久", "沒", "去", "動物園", "了", "。"] },
+                            { "s": "我很久沒游泳了。", "w": ["我", "很久", "沒", "游泳", "了", "。"] },
+                            { "s": "我很久沒見面了。", "w": ["我", "很久", "沒", "見面", "了", "。"] },
+                            { "s": "我很就沒回家了。", "w": ["我", "很", "就", "沒", "回家", "了", "。"] },
+                            { "s": "我很久沒吃牛肉麵了。", "w": ["我", "很久", "沒", "吃", "牛肉麵", "了", "。"] },
+                            { "s": "我很久沒看電影了。", "w": ["我", "很久", "沒", "看", "電影", "了", "。"] },
+                            { "s": "這裡很久沒下雨了。", "w": ["這裡", "很久", "沒", "下雨", "了", "。"] }
+                        ]
+                    },
+                    "胖／瘦 了": {
+                        "english": "got fatter / got thinner",
+                        "structure": ["胖/瘦", "了"],
+                        "sentences": [
+                            { "s": "我胖了。", "w": ["我", "胖", "了", "。"] },
+                            { "s": "他以前有一點胖，現在瘦了。", "w": ["他", "以前", "有", "一點", "胖", "，", "現在", "瘦", "了", "。"] },
+                            { "s": "暑假以後，我的同學都胖了。", "w": ["暑假", "以後", "，", "我", "的", "同學", "都", "胖", "了", "。"] },
+                            { "s": "媽媽常常說自己看起來胖了。", "w": ["媽媽", "常常", "說", "自己", "看起來", "胖", "了", "。"] },
+                            { "s": "弟弟胖了。", "w": ["弟弟", "胖", "了", "。"] },
+                            { "s": "小狗變胖了。", "w": ["小狗", "變", "胖", "了", "。"] },
+                            { "s": "爸爸最近瘦了。", "w": ["爸爸", "最近", "瘦", "了", "。"] },
+                            { "s": "大家都胖了。", "w": ["大家", "都", "胖", "了", "。"] },
+                            { "s": "過年以後我胖了。", "w": ["過年", "以後", "我", "胖", "了", "。"] },
+                            { "s": "因為生病，他瘦了。", "w": ["因為", "生病", "，", "他", "瘦", "了", "。"] }
+                        ]
+                    },
+                    "看起來": {
+                        "english": "Looks (adjective)",
+                        "structure": ["看起來", "形容詞"],
+                        "sentences": [
+                            { "s": "大文，你看起來瘦了。", "w": ["大文", "，", "你", "看起來", "瘦", "了", "。"] },
+                            { "s": "熊貓眼睛大大的，看起來很可愛。", "w": ["熊貓", "眼睛", "大大的", "，", "看起來", "很", "可愛", "。"] },
+                            { "s": "老師今天看起來很高興。", "w": ["老師", "今天", "看起來", "很", "高興", "。"] },
+                            { "s": "外婆看起來胖了。", "w": ["外婆", "看起來", "胖", "了", "。"] },
+                            { "s": "姊姊看起來很漂亮。", "w": ["姊姊", "看起來", "很", "漂亮", "。"] },
+                            { "s": "你看起來很累。", "w": ["你", "看起來", "很", "累", "。"] },
+                            { "s": "媽媽看起來很年輕。", "w": ["媽媽", "看起來", "很", "年輕", "。"] },
+                            { "s": "他看起來很生氣。", "w": ["他", "看起來", "很", "生氣", "。"] },
+                            { "s": "這個蛋糕看起來很好吃。", "w": ["這個", "蛋糕", "看起來", "很", "好吃", "。"] },
+                            { "s": "這件衣服看起來很貴。", "w": ["這", "件", "衣服", "看起來", "很", "貴", "。"] }
+                        ]
+                    },
+                    "好好……": {
+                        "english": "Do something well / carefully",
+                        "structure": ["好好", "做什麼"],
+                        "sentences": [
+                            { "s": "你好好學華語。", "w": ["你", "好好", "學", "華語", "。"] },
+                            { "s": "我一定好好學。", "w": ["我", "一定", "好好", "學", "。"] },
+                            { "s": "你好好學電腦，以後去電腦公司上班。", "w": ["你", "好好", "學", "電腦", "，", "以後", "去", "電腦", "公司", "上班", "。"] },
+                            { "s": "你好好學唱歌。", "w": ["你", "好好", "學", "唱歌", "。"] },
+                            { "s": "沒問題，我一定好好學。", "w": ["沒問題", "，", "我", "一定", "好好", "學", "。"] },
+                            { "s": "你好好讀書。", "w": ["你", "好好", "讀書", "。"] },
+                            { "s": "我一定好好讀書。", "w": ["我", "一定", "好好", "讀書", "。"] },
+                            { "s": "你要好好休息。", "w": ["你", "要", "好好", "休息", "。"] },
+                            { "s": "請好好工作。", "w": ["請", "好好", "工作", "。"] },
+                            { "s": "我們要好好照顧自己。", "w": ["我們", "要", "好好", "照顧", "自己", "。"] }
+                        ]
+                    }
+                }
+            }
+        };
+
+        // 狀態管理
+        let state = { mode: 'practice', idx: 0, score: 0, timer: 0, timerId: null, questions: [], correctOrder: [] };
+        
+        // Sortable 實體參考
+        let sortableSentence = null;
+        let sortableBank = null;
+        // 拖曳狀態標記
+        let isDragging = false;
+
+        const el = (id) => document.getElementById(id);
+        const elems = {
+            grade: el('grade'),
+            lesson: el('lesson'),
+            numQ: el('num-questions'),
+            setup: el('setup-container'),
+            game: el('main-game-container'),
+            pracBtn: el('practice-mode-btn'),
+            chalBtn: el('challenge-mode-btn'),
+            startBtn: el('start-session-btn'),
+            structure: el('sentence-structure-display'),
+            wordBank: el('word-bank'),
+            sentenceArea: el('sentence-area'),
+            checkBtn: el('check-btn'),
+            nextBtn: el('next-btn'),
+            resetBtn: el('reset-btn'),
+            placeholder: el('placeholder'),
+            timer: el('timer'),
+            score: el('score'),
+            progress: el('challenge-progress'),
+            chalHeader: el('challenge-header'),
+            msgModal: el('message-modal'),
+            msgText: el('message-text'),
+            msgFeedback: el('message-feedback'),
+            modalClose: el('modal-close-btn'),
+            homeBtn: el('home-btn-nav'),
+            rate: el('rate'),
+            rateVal: el('rate-value'),
+            voice: el('voice'),
+            hintBtn: el('hint-btn'),
+            encouragementText: el('encouragement-text')
+        };
+
+        // 語音引擎
+        const synth = window.speechSynthesis;
+        function loadVoices() {
+            const voices = synth.getVoices().filter(v => v.lang.includes('zh'));
+            elems.voice.innerHTML = voices.map(v => `<option value="${v.name}">${v.name}</option>`).join('');
+        }
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+        loadVoices();
+
+        function speak(text) {
+            synth.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'zh-TW';
+            u.rate = parseFloat(elems.rate.value);
+            const v = synth.getVoices().find(voice => voice.name === elems.voice.value);
+            if (v) u.voice = v;
+            synth.speak(u);
+        }
+
+        // 初始化選單
+        function initMenu() {
+            // 1. 調整選單順序：一般課程在先，全冊綜合複習在後
+            elems.grade.innerHTML = 
+                Object.keys(fullData).map(key => `<option value="${key}">${fullData[key].title}</option>`).join('') +
+                `<option value="all_chapters">📚 全冊綜合複習 (All Chapters)</option>`;
+            
+            // 2. 解析網址參數，自動選取課程 (Handle URL Parameters)
+            const urlParams = new URLSearchParams(window.location.search);
+            const paramGrade = urlParams.get('grade');
+            const paramLesson = urlParams.get('lesson');
+            
+            if (paramGrade && (fullData[paramGrade] || paramGrade === 'all_chapters')) {
+                elems.grade.value = paramGrade;
+            }
+            
+            updateLessons(); // 更新句型選單
+
+            if (paramLesson) {
+                // 檢查該句型是否存在於目前的選單中
+                const optionExists = [...elems.lesson.options].some(o => o.value === paramLesson);
+                if (optionExists) {
+                    elems.lesson.value = paramLesson;
+                }
+            }
+
+            elems.grade.onchange = updateLessons;
+        }
+
+        function updateLessons() {
+            const g = elems.grade.value;
+            
+            if (g === 'all_chapters') {
+                // 如果選擇綜合複習，句型選單顯示「隨機混和」
+                elems.lesson.innerHTML = '<option value="random">🔀 隨機句型混和 (Random Mix)</option>';
+            } else {
+                const content = fullData[g].content;
+                elems.lesson.innerHTML = '<option value="all">★ 全課綜合練習 (All)</option>' + 
+                    Object.keys(content).map(key => `<option value="${key}">${key}</option>`).join('');
+            }
+        }
+
+        // 氣球動畫特效
+        function showBalloons() {
+            const container = document.getElementById('balloon-container');
+            container.style.display = 'block';
+            container.innerHTML = '';
+            const emojis = ['🎈', '🎉', '✨', '🌟', '🏆', '🌺', '🌈'];
+            
+            for (let i = 0; i < 30; i++) {
+                const el = document.createElement('div');
+                el.className = 'balloon';
+                el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.animationDuration = (2 + Math.random() * 3) + 's'; // 2-5s duration
+                el.style.fontSize = (2 + Math.random() * 3) + 'rem';
+                container.appendChild(el);
+            }
+            
+            setTimeout(() => {
+                container.style.display = 'none';
+            }, 5000);
+        }
+
+        // 播放簡單音效 (使用 AudioContext)
+        function playWinSound() {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            
+            const ctx = new AudioContext();
+            const osc = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+            
+            osc.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            
+            // 簡單的三和弦音效 C-E-G-C
+            const now = ctx.currentTime;
+            
+            osc.frequency.setValueAtTime(523.25, now); // C5
+            osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+            osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+            osc.frequency.setValueAtTime(1046.50, now + 0.3); // C6
+            
+            osc.type = 'triangle';
+            
+            gainNode.gain.setValueAtTime(0.2, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
+            
+            osc.start(now);
+            osc.stop(now + 0.8);
+        }
+
+        function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+
+        function goHome() {
+            if (state.timerId) clearInterval(state.timerId);
+            state.timerId = null;
+            elems.game.classList.add('hidden');
+            elems.setup.classList.remove('hidden');
+            state.idx = 0;
+            state.score = 0;
+            state.timer = 0;
+            
+            // 清除網址列參數，以免重新整理後又跳回練習
+            const url = new URL(window.location.href);
+            url.searchParams.delete('grade');
+            url.searchParams.delete('lesson');
+            window.history.replaceState({}, document.title, url.toString());
+        }
+
+        function startSession() {
+            const g = elems.grade.value;
+            const l = elems.lesson.value;
+            const count = parseInt(elems.numQ.value);
+            let pool = [];
+
+            if (g === 'all_chapters') {
+                // 綜合複習模式：遍歷所有課次、所有句型
+                Object.keys(fullData).forEach(gradeKey => {
+                    const content = fullData[gradeKey].content;
+                    Object.keys(content).forEach(lessonKey => {
+                        const item = content[lessonKey];
+                        item.sentences.forEach(s => pool.push({ 
+                            words: s.w, 
+                            structure: item.structure, 
+                            english: item.english,
+                            // 加入來源資訊，方便辨識
+                            source: `${fullData[gradeKey].title} - ${lessonKey}`
+                        }));
+                    });
+                });
+            } else if (l === 'all') {
+                // 單課全選模式
+                Object.keys(fullData[g].content).forEach(key => {
+                    const item = fullData[g].content[key];
+                    item.sentences.forEach(s => pool.push({ words: s.w, structure: item.structure, english: item.english }));
+                });
+            } else {
+                // 單句型模式
+                const item = fullData[g].content[l];
+                item.sentences.forEach(s => pool.push({ words: s.w, structure: item.structure, english: item.english }));
+            }
+
+            state.questions = shuffle([...pool]).slice(0, count);
+            if (state.questions.length === 0) return;
+
+            state.idx = 0;
+            state.score = 0;
+            state.timer = 0;
+            
+            elems.setup.classList.add('hidden');
+            elems.game.classList.remove('hidden');
+            
+            if (state.mode === 'challenge') {
+                elems.chalHeader.classList.remove('hidden');
+                startTimer();
+            } else {
+                elems.chalHeader.classList.add('hidden');
+            }
+            loadQuestion();
+        }
+
+        function startTimer() {
+            if (state.timerId) clearInterval(state.timerId);
+            state.timerId = setInterval(() => {
+                state.timer++;
+                const m = Math.floor(state.timer/60).toString().padStart(2,'0');
+                const s = (state.timer%60).toString().padStart(2,'0');
+                elems.timer.textContent = `${m}:${s}`;
+            }, 1000);
+        }
+
+        function updatePlaceholder() {
+            const count = elems.sentenceArea.querySelectorAll('.word-card').length;
+            if (count > 0) {
+                elems.placeholder.classList.add('hidden');
+            } else {
+                elems.placeholder.classList.remove('hidden');
+            }
+        }
+
+        function loadQuestion() {
+            const q = state.questions[state.idx];
+            state.correctOrder = [...q.words];
+            elems.progress.textContent = `${state.idx + 1}/${state.questions.length}`;
+            elems.score.textContent = state.score;
+            
+            elems.structure.innerHTML = `
+                <div class="text-xl md:text-3xl text-gray-500 font-medium mb-4">${q.english || ''}</div>
+                <div class="flex flex-wrap justify-center gap-3 items-center">
+                    ${q.structure.map(s => `<span class="px-4 py-2 bg-blue-50 text-blue-600 rounded-xl border-2 border-blue-200 text-xl md:text-2xl font-bold shadow-sm">${s}</span>`).join(' <span class="text-gray-300 text-xl">➔</span> ')}
+                </div>
+            `;
+            
+            elems.sentenceArea.querySelectorAll('.word-card').forEach(el => el.remove());
+            elems.wordBank.innerHTML = '';
+            
+            updatePlaceholder();
+
+            if (sortableSentence) sortableSentence.destroy();
+            if (sortableBank) sortableBank.destroy();
+
+            shuffle([...q.words]).forEach((word, i) => {
+                const card = document.createElement('div');
+                card.className = 'word-card';
+                card.textContent = word;
+                card.onclick = () => {
+                    if (isDragging) return;
+
+                    if (card.parentElement === elems.wordBank) {
+                        elems.sentenceArea.appendChild(card);
+                        speak(word);
+                    } else {
+                        elems.wordBank.appendChild(card);
+                    }
+                    updatePlaceholder();
+                };
+                elems.wordBank.appendChild(card);
+            });
+
+            const sortableOptions = {
+                group: 'shared-words', 
+                animation: 200,
+                ghostClass: 'sortable-ghost',
+                delay: 0, 
+                touchStartThreshold: 3, 
+                onStart: () => { isDragging = true; },
+                onEnd: () => {
+                    setTimeout(() => isDragging = false, 50);
+                    updatePlaceholder();
+                }
+            };
+
+            sortableSentence = new Sortable(elems.sentenceArea, sortableOptions);
+            sortableBank = new Sortable(elems.wordBank, sortableOptions);
+            
+            elems.checkBtn.classList.remove('hidden');
+            elems.nextBtn.classList.add('hidden');
+        }
+
+        elems.checkBtn.onclick = () => {
+            const currentCards = Array.from(elems.sentenceArea.querySelectorAll('.word-card'));
+            const answer = currentCards.map(c => c.textContent).join('');
+            const target = state.correctOrder.join('');
+
+            if (answer === target) {
+                state.score += 10;
+                showModal('🎉', '答對了！(Correct!)');
+                elems.checkBtn.classList.add('hidden');
+                elems.nextBtn.classList.remove('hidden');
+                speak(answer);
+            } else {
+                showModal('❌', '順序不對喔，再試試！(Try again)');
+            }
+        };
+
+        function showModal(icon, text, isEnd = false) {
+            elems.msgText.textContent = icon;
+            elems.msgFeedback.textContent = text;
+            
+            // 如果是結算畫面，加入隨機鼓勵小語
+            if (isEnd) {
+                const encouragements = [
+                    "太棒了！(Awesome!)", 
+                    "做得好！(Great Job!)", 
+                    "你真厲害！(Amazing!)", 
+                    "繼續加油！(Keep it up!)", 
+                    "完美！(Perfect!)", 
+                    "表現優異！(Excellent!)"
+                ];
+                const randomMsg = encouragements[Math.floor(Math.random() * encouragements.length)];
+                elems.encouragementText.textContent = randomMsg;
+                elems.encouragementText.classList.remove('hidden');
+            } else {
+                elems.encouragementText.classList.add('hidden');
+            }
+
+            elems.msgModal.classList.remove('hidden');
+        }
+
+        elems.modalClose.onclick = () => elems.msgModal.classList.add('hidden');
+
+        elems.nextBtn.onclick = () => {
+            state.idx++;
+            if (state.idx < state.questions.length) {
+                loadQuestion();
+            } else {
+                if (state.timerId) clearInterval(state.timerId);
+                
+                // 觸發結束特效
+                playWinSound();
+                showBalloons();
+                
+                showModal('🏆', `完成練習！分數：${state.score} (Done!)`, true);
+                setTimeout(goHome, 4000); // 延長停留時間以展示氣球
+            }
+        };
+
+        elems.resetBtn.onclick = () => {
+            const currentCards = Array.from(elems.sentenceArea.querySelectorAll('.word-card'));
+            currentCards.forEach(card => elems.wordBank.appendChild(card));
+            updatePlaceholder();
+        };
+
+        elems.homeBtn.onclick = goHome;
+        elems.pracBtn.onclick = () => {
+            state.mode = 'practice';
+            elems.pracBtn.className = 'flex-1 py-4 rounded-xl font-bold bg-white text-blue-600 shadow-md transform hover:-translate-y-0.5 text-lg transition-all';
+            elems.chalBtn.className = 'flex-1 py-4 rounded-xl font-bold text-gray-500 transition-all hover:bg-gray-200 text-lg';
+        };
+        elems.chalBtn.onclick = () => {
+            state.mode = 'challenge';
+            elems.chalBtn.className = 'flex-1 py-4 rounded-xl font-bold bg-white text-orange-600 shadow-md transform hover:-translate-y-0.5 text-lg transition-all';
+            elems.pracBtn.className = 'flex-1 py-4 rounded-xl font-bold text-gray-500 transition-all hover:bg-gray-200 text-lg';
+        };
+        elems.startBtn.onclick = startSession;
+        elems.hintBtn.onclick = () => speak(`這句話的開頭是：${state.correctOrder[0]}`);
+        elems.rate.oninput = () => { elems.rateVal.textContent = elems.rate.value; };
+
+        initMenu();
+    });
+    </script>
+</body>
+</html>
