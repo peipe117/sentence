@@ -33,11 +33,21 @@
             border: 6px solid #fff;
             position: relative;
             overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            max-height: 95vh; /* 避免在小螢幕過長 */
+        }
+        /* 讓內容區域可捲動，但標題保持固定 */
+        .scrollable-content {
+            overflow-y: auto;
+            flex: 1;
+            padding: 1.5rem 2.5rem;
         }
         .header-deco {
             height: 16px;
             background: linear-gradient(90deg, #f472b6, #a78bfa, #38bdf8, #4ade80, #facc15, #f472b6);
             width: 100%;
+            flex-shrink: 0;
         }
         .word-card { 
             cursor: grab;
@@ -60,14 +70,14 @@
         }
         .word-card:active { 
             cursor: grabbing; 
-            transform: translateY(3px); 
+            transform: scale(0.95) translateY(3px); 
             border-bottom-width: 2px;
         }
         .word-card:hover {
             border-color: #bfdbfe;
             color: #2563eb;
+            transform: translateY(-2px);
         }
-        /* 拖曳時的樣式 */
         .sortable-ghost {
             opacity: 0.3;
             background-color: #bfdbfe;
@@ -85,11 +95,23 @@
             gap: 0.85rem;
             padding: 2rem;
             position: relative;
-            transition: background-color 0.3s;
+            transition: all 0.3s;
         }
         .drop-zone:hover {
             background-color: #f1f5f9;
             border-color: #94a3b8;
+        }
+        /* 錯誤震動動畫 */
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+            border-color: #fca5a5 !important;
+            background-color: #fef2f2 !important;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
         }
         .word-bank-area {
             background-color: #eff6ff;
@@ -132,7 +154,6 @@
             appearance: none;
         }
 
-        /* 氣球特效容器 */
         #balloon-container {
             position: fixed;
             top: 0;
@@ -154,15 +175,30 @@
             0% { transform: translateY(0) rotate(0deg); opacity: 1; }
             100% { transform: translateY(-120vh) rotate(20deg); opacity: 0; }
         }
+        
+        /* 複習列表樣式 */
+        .review-item {
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 1rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .review-chinese { font-size: 1.25rem; font-weight: bold; color: #2563eb; }
+        .review-english { font-size: 0.9rem; color: #6b7280; font-style: italic; }
     </style>
 </head>
 <body>
-    <!-- 氣球特效層 -->
     <div id="balloon-container"></div>
 
     <div class="main-container fade-in">
         <div class="header-deco"></div>
-        <div class="p-6 md:p-10">
+        
+        <!-- 可捲動的內容區域 -->
+        <div class="scrollable-content">
             <header class="text-center mb-8">
                 <h1 class="flex flex-col items-center justify-center gap-2">
                     <span class="text-4xl md:text-6xl font-black text-blue-600 flex items-center gap-3 tracking-wider drop-shadow-sm">
@@ -170,7 +206,7 @@
                     </span>
                     <span class="text-lg md:text-xl font-bold text-blue-500 bg-blue-50 px-6 py-2 rounded-full border border-blue-100 shadow-sm mt-2">學華語向前走第二冊</span>
                 </h1>
-                <div class="mt-6 flex flex-wrap justify-center gap-4 text-sm text-gray-600 bg-gray-50 px-4 py-3 rounded-2xl border border-gray-200 inline-flex shadow-sm">
+                <div class="mt-6 flex flex-wrap justify-center gap-4 text-sm text-gray-600 bg-gray-50 px-4 py-3 rounded-2xl border border-gray-200 inline-flex shadow-sm items-center">
                     <div class="flex items-center gap-2">
                         <span class="font-bold">🗣️ 語速</span>
                         <input type="range" id="rate" min="0.5" max="2" value="1" step="0.1" class="w-24 h-2 bg-gray-300 rounded-lg appearance-none cursor-pointer accent-blue-500">
@@ -181,11 +217,13 @@
                         <span class="font-bold">🎙️ 語音</span>
                         <select id="voice" class="bg-transparent font-bold text-gray-700 outline-none w-32 md:w-auto truncate border-none cursor-pointer hover:text-blue-600"></select>
                     </div>
+                    <div class="w-px h-5 bg-gray-300 mx-2 hidden md:block"></div>
+                    <button id="sound-toggle" class="text-xl hover:scale-110 transition-transform" title="音效開關">🔊</button>
                 </div>
             </header>
 
             <!-- 設定區域 -->
-            <div id="setup-container" class="max-w-3xl mx-auto space-y-8">
+            <div id="setup-container" class="max-w-3xl mx-auto space-y-8 pb-8">
                 <div class="bg-white p-8 rounded-3xl border-2 border-indigo-50 shadow-lg">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div class="space-y-2">
@@ -215,21 +253,21 @@
                     <button id="challenge-mode-btn" class="flex-1 py-4 rounded-xl font-bold text-gray-500 transition-all hover:bg-gray-200 text-lg">🏆 挑戰模式<br><span class="text-xs font-normal text-gray-400">計時積分賽</span></button>
                 </div>
                 
-                <!-- 列印按鈕 -->
-                <button id="print-btn" class="w-full py-4 rounded-2xl font-bold text-gray-600 bg-white border-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-all flex items-center justify-center gap-2 shadow-sm text-lg">
-                    <span class="text-2xl">🖨️</span> 列印作業單 (Print Worksheet)
-                </button>
-
-                <button id="start-session-btn" class="btn-3d w-full bg-gradient-to-r from-green-400 to-green-500 hover:from-green-500 hover:to-green-600 border-green-600 text-white text-2xl font-black py-5 rounded-2xl shadow-xl flex items-center justify-center gap-3">
-                    <span>開始練習</span> <span>🚀</span>
-                </button>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <button id="print-btn" class="w-full py-4 rounded-2xl font-bold text-gray-600 bg-white border-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-all flex items-center justify-center gap-2 shadow-sm text-lg">
+                        <span class="text-2xl">🖨️</span> 列印作業單
+                    </button>
+                    <button id="start-session-btn" class="btn-3d w-full bg-gradient-to-r from-green-400 to-green-500 hover:from-green-500 hover:to-green-600 border-green-600 text-white text-2xl font-black py-4 rounded-2xl shadow-xl flex items-center justify-center gap-3">
+                        <span>開始練習</span> <span>🚀</span>
+                    </button>
+                </div>
             </div>
 
             <!-- 遊戲區域 -->
-            <div id="main-game-container" class="hidden fade-in">
+            <div id="main-game-container" class="hidden fade-in pb-8">
                 <div class="flex items-center justify-between mb-6">
                     <button id="home-btn-nav" class="btn-3d px-5 py-2.5 bg-gray-400 border-gray-600 text-white font-bold rounded-xl shadow hover:bg-gray-500 text-sm flex items-center gap-2">
-                        <span>🏠</span> 回首頁
+                        <span>🏠</span> 結束練習
                     </button>
                     <div id="challenge-header" class="hidden flex gap-3 text-base font-bold text-gray-600 bg-white px-4 py-2 rounded-xl border border-gray-200 shadow-sm">
                         <span class="flex items-center gap-1"><span class="text-blue-500">📊</span> <span id="challenge-progress">0/0</span></span>
@@ -247,7 +285,7 @@
                     <!-- Structure will be injected here -->
                 </div>
                 
-                <div id="sentence-area" class="drop-zone mb-8">
+                <div id="sentence-area" class="drop-zone mb-8 transition-colors">
                     <span id="placeholder" class="text-xl md:text-2xl font-bold pointer-events-none select-none animate-pulse">👇 請拖曳或點擊下方語詞來造句</span>
                     <!-- Cards will be injected here -->
                 </div>
@@ -266,8 +304,22 @@
                     </button>
                 </div>
             </div>
+
+            <!-- 複習區域 -->
+            <div id="review-container" class="hidden fade-in pb-8">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-black text-gray-800 mb-2">🎉 練習完成！(Well Done!)</h2>
+                    <p class="text-gray-500">以下是你剛剛練習過的句子 (Sentences Practiced)</p>
+                </div>
+                <div id="review-list" class="space-y-4 mb-8">
+                    <!-- Review items injected here -->
+                </div>
+                <button id="back-to-menu-btn" class="btn-3d w-full bg-blue-500 hover:bg-blue-600 border-blue-700 text-white font-bold py-4 rounded-2xl text-xl shadow-lg">
+                    回到首頁 (Back to Home)
+                </button>
+            </div>
             
-            <div class="text-center text-gray-400 text-sm mt-12 pb-4 font-bold opacity-60 hover:opacity-100 transition-opacity">
+            <div class="text-center text-gray-400 text-sm mt-8 pb-4 font-bold opacity-60 hover:opacity-100 transition-opacity">
                 Design by Sophia Wong
             </div>
         </div>
@@ -285,6 +337,7 @@
     <script>
     document.addEventListener('DOMContentLoaded', () => {
         // --- 完整課程資料 (L1 - L12) ---
+        // (資料內容保持不變，為節省篇幅省略)
         const fullData = {
             "L1": {
                 "title": "第一課：新同學",
@@ -1069,7 +1122,7 @@
         };
 
         // 狀態管理
-        let state = { mode: 'practice', idx: 0, score: 0, timer: 0, timerId: null, questions: [], correctOrder: [] };
+        let state = { mode: 'practice', idx: 0, score: 0, timer: 0, timerId: null, questions: [], correctOrder: [], practicedSentences: [], isSoundOn: true };
         
         // Sortable 實體參考
         let sortableSentence = null;
@@ -1084,6 +1137,9 @@
             numQ: el('num-questions'),
             setup: el('setup-container'),
             game: el('main-game-container'),
+            reviewContainer: el('review-container'),
+            reviewList: el('review-list'),
+            backToMenuBtn: el('back-to-menu-btn'),
             pracBtn: el('practice-mode-btn'),
             chalBtn: el('challenge-mode-btn'),
             startBtn: el('start-session-btn'),
@@ -1108,7 +1164,8 @@
             voice: el('voice'),
             hintBtn: el('hint-btn'),
             printBtn: el('print-btn'),
-            encouragementText: el('encouragement-text')
+            encouragementText: el('encouragement-text'),
+            soundToggle: el('sound-toggle')
         };
 
         // 語音引擎
@@ -1134,30 +1191,11 @@
 
         // 初始化選單
         function initMenu() {
-            // 1. 調整選單順序：一般課程在先，全冊綜合複習在後
             elems.grade.innerHTML = 
                 Object.keys(fullData).map(key => `<option value="${key}">${fullData[key].title}</option>`).join('') +
                 `<option value="all_chapters">📚 全冊綜合複習 (All Chapters)</option>`;
             
-            // 2. 解析網址參數，自動選取課程 (Handle URL Parameters)
-            const urlParams = new URLSearchParams(window.location.search);
-            const paramGrade = urlParams.get('grade');
-            const paramLesson = urlParams.get('lesson');
-            
-            if (paramGrade && (fullData[paramGrade] || paramGrade === 'all_chapters')) {
-                elems.grade.value = paramGrade;
-            }
-            
-            updateLessons(); // 更新句型選單
-
-            if (paramLesson) {
-                // 檢查該句型是否存在於目前的選單中
-                const optionExists = [...elems.lesson.options].some(o => o.value === paramLesson);
-                if (optionExists) {
-                    elems.lesson.value = paramLesson;
-                }
-            }
-
+            updateLessons();
             elems.grade.onchange = updateLessons;
         }
 
@@ -1165,13 +1203,67 @@
             const g = elems.grade.value;
             
             if (g === 'all_chapters') {
-                // 如果選擇綜合複習，句型選單顯示「隨機混和」
                 elems.lesson.innerHTML = '<option value="random">🔀 隨機句型混和 (Random Mix)</option>';
             } else {
                 const content = fullData[g].content;
                 elems.lesson.innerHTML = '<option value="all">★ 全課綜合練習 (All)</option>' + 
                     Object.keys(content).map(key => `<option value="${key}">${key}</option>`).join('');
             }
+        }
+
+        // 音效控制
+        elems.soundToggle.onclick = () => {
+            state.isSoundOn = !state.isSoundOn;
+            elems.soundToggle.textContent = state.isSoundOn ? '🔊' : '🔇';
+        };
+
+        // 播放簡單音效
+        function playWinSound() {
+            if (!state.isSoundOn) return;
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            
+            const ctx = new AudioContext();
+            const osc = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+            
+            osc.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            
+            const now = ctx.currentTime;
+            osc.frequency.setValueAtTime(523.25, now); // C5
+            osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+            osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+            osc.frequency.setValueAtTime(1046.50, now + 0.3); // C6
+            
+            osc.type = 'triangle';
+            gainNode.gain.setValueAtTime(0.2, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
+            
+            osc.start(now);
+            osc.stop(now + 0.8);
+        }
+
+        // 氣球動畫特效
+        function showBalloons() {
+            const container = document.getElementById('balloon-container');
+            container.style.display = 'block';
+            container.innerHTML = '';
+            const emojis = ['🎈', '🎉', '✨', '🌟', '🏆', '🌺', '🌈'];
+            
+            for (let i = 0; i < 30; i++) {
+                const el = document.createElement('div');
+                el.className = 'balloon';
+                el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.animationDuration = (2 + Math.random() * 3) + 's';
+                el.style.fontSize = (2 + Math.random() * 3) + 'rem';
+                container.appendChild(el);
+            }
+            
+            setTimeout(() => {
+                container.style.display = 'none';
+            }, 5000);
         }
 
         // 列印按鈕功能
@@ -1182,7 +1274,6 @@
             let pool = [];
 
             if (g === 'all_chapters') {
-                // 綜合複習模式：遍歷所有課次、所有句型
                 Object.keys(fullData).forEach(gradeKey => {
                     const content = fullData[gradeKey].content;
                     Object.keys(content).forEach(lessonKey => {
@@ -1191,13 +1282,11 @@
                             words: s.w, 
                             structure: item.structure, 
                             english: item.english,
-                            // 加入來源資訊，方便辨識
                             source: `${fullData[gradeKey].title} - ${lessonKey}`
                         }));
                     });
                 });
             } else if (l === 'all') {
-                // 單課全選模式
                 Object.keys(fullData[g].content).forEach(key => {
                     const item = fullData[g].content[key];
                     item.sentences.forEach(s => pool.push({ 
@@ -1208,7 +1297,6 @@
                     }));
                 });
             } else {
-                // 單句型模式
                 const item = fullData[g].content[l];
                 item.sentences.forEach(s => pool.push({ 
                     words: s.w, 
@@ -1229,17 +1317,19 @@
                     <title>句型練習作業單</title>
                     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
                     <style>
-                        body { font-family: 'Noto Sans TC', sans-serif; padding: 40px; color: #333; }
-                        .header { text-align: center; border-bottom: 2px solid #eee; padding-bottom: 20px; margin-bottom: 30px; }
-                        .title { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
-                        .info { display: flex; justify-content: space-between; font-size: 14px; color: #666; margin-top: 20px; }
-                        .question-item { margin-bottom: 30px; page-break-inside: avoid; }
-                        .q-header { font-weight: bold; margin-bottom: 8px; color: #2563eb; display: flex; justify-content: space-between;}
-                        .q-english { font-style: italic; color: #666; margin-bottom: 10px; }
-                        .word-bank { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
-                        .word { border: 1px solid #9ca3af; padding: 6px 12px; border-radius: 8px; font-size: 16px; background: #f9fafb; }
-                        .answer-line { border-bottom: 1px solid #333; height: 30px; margin-top: 20px; }
+                        body { font-family: 'Noto Sans TC', sans-serif; padding: 20px; color: #333; }
+                        .header { text-align: center; border-bottom: 2px solid #eee; padding-bottom: 5px; margin-bottom: 15px; }
+                        .title { font-size: 24px; font-weight: bold; margin-bottom: 5px; }
+                        .info { text-align: right; font-size: 14px; color: #666; margin-top: 5px; } /* 修改這裡：left -> right */
+                        .question-item { margin-bottom: 12px; page-break-inside: avoid; }
+                        .q-header { font-weight: bold; margin-bottom: 4px; color: #2563eb; display: flex; justify-content: space-between;}
+                        .q-english { font-style: italic; color: #666; margin-bottom: 4px; font-size: 0.9em; }
+                        .word-bank { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+                        .word { border: 1px solid #9ca3af; padding: 3px 8px; border-radius: 6px; font-size: 14px; background: #f9fafb; }
+                        .answer-line { border-bottom: 1px solid #333; height: 20px; margin-top: 5px; }
                         .source { font-size: 12px; color: #9ca3af; }
+                        /* 分頁控制：每5題後強制分頁 */
+                        .page-break { page-break-after: always; break-after: page; height: 0; display: block; clear: both; }
                         @media print {
                             body { -webkit-print-color-adjust: exact; }
                         }
@@ -1250,14 +1340,11 @@
                         <div class="title">句型練習作業單 (Sentence Pattern Worksheet)</div>
                         <div class="info">
                             <span>姓名 (Name): ____________________</span>
-                            <span>日期 (Date): ${date}</span>
-                            <span>分數 (Score): ________ / ${selectedQuestions.length}0</span>
                         </div>
                     </div>
             `;
 
             selectedQuestions.forEach((q, index) => {
-                // Shuffle words for the worksheet
                 const scrambledWords = shuffle([...q.words]);
                 
                 printContent += `
@@ -1276,7 +1363,7 @@
             });
 
             printContent += `
-                <div style="margin-top: 50px; text-align: center; font-size: 12px; color: #ccc;">
+                <div style="margin-top: 30px; text-align: center; font-size: 12px; color: #ccc;">
                     Design by Sophia Wong
                 </div>
                 <script>
@@ -1291,73 +1378,34 @@
             printWindow.document.close();
         };
 
-        // 氣球動畫特效
-        function showBalloons() {
-            const container = document.getElementById('balloon-container');
-            container.style.display = 'block';
-            container.innerHTML = '';
-            const emojis = ['🎈', '🎉', '✨', '🌟', '🏆', '🌺', '🌈'];
-            
-            for (let i = 0; i < 30; i++) {
-                const el = document.createElement('div');
-                el.className = 'balloon';
-                el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
-                el.style.left = Math.random() * 100 + 'vw';
-                el.style.animationDuration = (2 + Math.random() * 3) + 's'; // 2-5s duration
-                el.style.fontSize = (2 + Math.random() * 3) + 'rem';
-                container.appendChild(el);
-            }
-            
-            setTimeout(() => {
-                container.style.display = 'none';
-            }, 5000);
-        }
-
-        // 播放簡單音效 (使用 AudioContext)
-        function playWinSound() {
-            const AudioContext = window.AudioContext || window.webkitAudioContext;
-            if (!AudioContext) return;
-            
-            const ctx = new AudioContext();
-            const osc = ctx.createOscillator();
-            const gainNode = ctx.createGain();
-            
-            osc.connect(gainNode);
-            gainNode.connect(ctx.destination);
-            
-            // 簡單的三和弦音效 C-E-G-C
-            const now = ctx.currentTime;
-            
-            osc.frequency.setValueAtTime(523.25, now); // C5
-            osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
-            osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
-            osc.frequency.setValueAtTime(1046.50, now + 0.3); // C6
-            
-            osc.type = 'triangle';
-            
-            gainNode.gain.setValueAtTime(0.2, now);
-            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
-            
-            osc.start(now);
-            osc.stop(now + 0.8);
-        }
-
         function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
 
         function goHome() {
             if (state.timerId) clearInterval(state.timerId);
             state.timerId = null;
             elems.game.classList.add('hidden');
+            elems.reviewContainer.classList.add('hidden');
             elems.setup.classList.remove('hidden');
             state.idx = 0;
             state.score = 0;
             state.timer = 0;
+            state.practicedSentences = [];
+        }
+
+        // 顯示複習畫面
+        function showReview() {
+            elems.game.classList.add('hidden');
+            elems.reviewContainer.classList.remove('hidden');
             
-            // 清除網址列參數，以免重新整理後又跳回練習
-            const url = new URL(window.location.href);
-            url.searchParams.delete('grade');
-            url.searchParams.delete('lesson');
-            window.history.replaceState({}, document.title, url.toString());
+            elems.reviewList.innerHTML = state.practicedSentences.map((q, i) => `
+                <div class="review-item">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded">Q${i+1}</span>
+                    </div>
+                    <div class="review-chinese">${q.words.join('')}</div>
+                    <div class="review-english">${q.english || ''}</div>
+                </div>
+            `).join('');
         }
 
         function startSession() {
@@ -1367,7 +1415,6 @@
             let pool = [];
 
             if (g === 'all_chapters') {
-                // 綜合複習模式：遍歷所有課次、所有句型
                 Object.keys(fullData).forEach(gradeKey => {
                     const content = fullData[gradeKey].content;
                     Object.keys(content).forEach(lessonKey => {
@@ -1376,19 +1423,16 @@
                             words: s.w, 
                             structure: item.structure, 
                             english: item.english,
-                            // 加入來源資訊，方便辨識
                             source: `${fullData[gradeKey].title} - ${lessonKey}`
                         }));
                     });
                 });
             } else if (l === 'all') {
-                // 單課全選模式
                 Object.keys(fullData[g].content).forEach(key => {
                     const item = fullData[g].content[key];
                     item.sentences.forEach(s => pool.push({ words: s.w, structure: item.structure, english: item.english }));
                 });
             } else {
-                // 單句型模式
                 const item = fullData[g].content[l];
                 item.sentences.forEach(s => pool.push({ words: s.w, structure: item.structure, english: item.english }));
             }
@@ -1399,6 +1443,7 @@
             state.idx = 0;
             state.score = 0;
             state.timer = 0;
+            state.practicedSentences = [];
             
             elems.setup.classList.add('hidden');
             elems.game.classList.remove('hidden');
@@ -1434,6 +1479,9 @@
         function loadQuestion() {
             const q = state.questions[state.idx];
             state.correctOrder = [...q.words];
+            // 記錄這題，供最後複習用
+            state.practicedSentences.push(q);
+
             elems.progress.textContent = `${state.idx + 1}/${state.questions.length}`;
             elems.score.textContent = state.score;
             
@@ -1502,6 +1550,9 @@
                 elems.nextBtn.classList.remove('hidden');
                 speak(answer);
             } else {
+                // 錯誤震動回饋
+                elems.sentenceArea.classList.add('shake');
+                setTimeout(() => elems.sentenceArea.classList.remove('shake'), 500);
                 showModal('❌', '順序不對喔，再試試！(Try again)');
             }
         };
@@ -1510,7 +1561,6 @@
             elems.msgText.textContent = icon;
             elems.msgFeedback.textContent = text;
             
-            // 如果是結算畫面，加入隨機鼓勵小語
             if (isEnd) {
                 const encouragements = [
                     "太棒了！(Awesome!)", 
@@ -1528,9 +1578,15 @@
             }
 
             elems.msgModal.classList.remove('hidden');
+            
+            // 按鈕行為：如果是結束，點擊OK後進入複習頁面
+            elems.modalClose.onclick = () => {
+                elems.msgModal.classList.add('hidden');
+                if (isEnd) {
+                    showReview();
+                }
+            };
         }
-
-        elems.modalClose.onclick = () => elems.msgModal.classList.add('hidden');
 
         elems.nextBtn.onclick = () => {
             state.idx++;
@@ -1538,13 +1594,9 @@
                 loadQuestion();
             } else {
                 if (state.timerId) clearInterval(state.timerId);
-                
-                // 觸發結束特效
                 playWinSound();
                 showBalloons();
-                
                 showModal('🏆', `完成練習！分數：${state.score} (Done!)`, true);
-                setTimeout(goHome, 4000); // 延長停留時間以展示氣球
             }
         };
 
@@ -1555,6 +1607,8 @@
         };
 
         elems.homeBtn.onclick = goHome;
+        elems.backToMenuBtn.onclick = goHome;
+
         elems.pracBtn.onclick = () => {
             state.mode = 'practice';
             elems.pracBtn.className = 'flex-1 py-4 rounded-xl font-bold bg-white text-blue-600 shadow-md transform hover:-translate-y-0.5 text-lg transition-all';
